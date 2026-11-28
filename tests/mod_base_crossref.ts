@@ -1,0 +1,128 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <math.h>
+
+#include <ViennaRNA/data_structures.h>
+#include <ViennaRNA/model.h>
+#include <ViennaRNA/fold_compound.h>
+#include <ViennaRNA/eval.h>
+#include <ViennaRNA/constraints/soft_special.h>
+#include <ViennaRNA/constraints/sc_cb_intern.h>
+
+#suite ModifiedBases
+
+#tcase  CrossReferencedParameters
+
+#test test_mod_base_cross_reference
+{
+  /*
+   *  Two parameter files that define a pair of modified bases, each of which
+   *  refers to the other one.  The duplex
+   *
+   *    5' G C iG G 3'
+   *    3' C G iC C 5'
+   *
+   *  contains the stack 5'C iG3' / 3'G iC5' whose energy is declared in the
+   *  iG file as the key CXGY.
+   */
+  const char *json_ig = "{ \"modified_base\": { \"unmodified\": \"G\", \"fallback\": \"G\","
+                         " \"one_letter_code\": \"X\", \"pairing_partners\": [\"Y\"],"
+                         " \"stacking_energies\": { \"CXGY\": -2.46 } } }";
+  const char *json_ig_alt = "{ \"modified_base\": { \"unmodified\": \"G\", \"fallback\": \"G\","
+                             " \"one_letter_code\": \"X\", \"pairing_partners\": [\"Y\"],"
+                             " \"stacking_energies\": { \"CXGY\": -1.46 } } }";
+  const char *json_ic = "{ \"modified_base\": { \"unmodified\": \"C\", \"fallback\": \"C\","
+                         " \"one_letter_code\": \"Y\", \"pairing_partners\": [\"X\"],"
+                         " \"stacking_energies\": { \"YXXY\": -2.45 } } }";
+
+  vrna_md_t             md_ref, md_ab, md_ba;
+  vrna_sc_mod_param_t   ig_a, ic_a, ig_alt, ic_ba, ig_ba;
+  vrna_fold_compound_t  *fc;
+  unsigned int          sites[2], i;
+  char                  structure[9];
+  double                e_ref, e_ab, e_ba, e_alt;
+
+  for (i = 0; i < 4; i++)
+    structure[i] = '(';
+  for (i = 4; i < 8; i++)
+    structure[i] = ')';
+  structure[8] = '\0';
+
+  /* reference: the very same duplex without any modification */
+  vrna_md_set_default(&md_ref);
+  fc      = vrna_fold_compound("GCGG&CCGC", &md_ref, VRNA_OPTION_DEFAULT);
+  e_ref   = vrna_eval_structure(fc, structure);
+  vrna_fold_compound_free(fc);
+
+  /* iG file first, then the iC file that it refers to */
+  vrna_md_set_default(&md_ab);
+  ig_a  = vrna_sc_mod_read_from_json(json_ig, &md_ab);
+  ic_a  = vrna_sc_mod_read_from_json(json_ic, &md_ab);
+
+  ck_assert_ptr_nonnull(ig_a);
+  ck_assert_ptr_nonnull(ic_a);
+  ck_assert_int_gt((int)ig_a->encoding, 5);
+  ck_assert_int_gt((int)ic_a->encoding, 5);
+  ck_assert_int_ne((int)ig_a->encoding, (int)ic_a->encoding);
+  ck_assert_int_gt((int)ig_a->ptypes[ic_a->encoding][ig_a->encoding], 0);
+  ck_assert_int_eq(md_ab.n_mod_bases, 2);
+
+  fc        = vrna_fold_compound("GCGG&CCGC", &md_ab, VRNA_OPTION_DEFAULT);
+  sites[0]  = 3;
+  sites[1]  = 0;
+  vrna_sc_mod(fc, ig_a, sites, VRNA_SC_MOD_DEFAULT);
+  sites[0]  = 6;
+  sites[1]  = 0;
+  vrna_sc_mod(fc, ic_a, sites, VRNA_SC_MOD_DEFAULT);
+  e_ab      = vrna_eval_structure(fc, structure);
+  vrna_fold_compound_free(fc);
+
+  /* the declared stack must actually be used */
+  ck_assert(fabs(e_ab - e_ref) > 1e-6);
+
+  /* same files, loaded in the opposite order */
+  vrna_md_set_default(&md_ba);
+  ic_ba = vrna_sc_mod_read_from_json(json_ic, &md_ba);
+  ig_ba = vrna_sc_mod_read_from_json(json_ig, &md_ba);
+
+  ck_assert_ptr_nonnull(ic_ba);
+  ck_assert_ptr_nonnull(ig_ba);
+  ck_assert_int_ne((int)ig_ba->encoding, (int)ig_a->encoding);
+  ck_assert_int_eq((int)ic_ba->encoding, (int)ig_a->encoding);
+
+  fc        = vrna_fold_compound("GCGG&CCGC", &md_ba, VRNA_OPTION_DEFAULT);
+  sites[0]  = 3;
+  sites[1]  = 0;
+  vrna_sc_mod(fc, ig_ba, sites, VRNA_SC_MOD_DEFAULT);
+  sites[0]  = 6;
+  sites[1]  = 0;
+  vrna_sc_mod(fc, ic_ba, sites, VRNA_SC_MOD_DEFAULT);
+  e_ba      = vrna_eval_structure(fc, structure);
+  vrna_fold_compound_free(fc);
+
+  ck_assert(fabs(e_ba - e_ab) < 1e-6);
+
+  /* raise the declared stack energy by exactly 1.00 kcal/mol */
+  vrna_md_set_default(&md_ref);
+  ig_alt  = vrna_sc_mod_read_from_json(json_ig_alt, &md_ref);
+  ic_a    = vrna_sc_mod_read_from_json(json_ic, &md_ref);
+  ck_assert_ptr_nonnull(ig_alt);
+
+  fc        = vrna_fold_compound("GCGG&CCGC", &md_ref, VRNA_OPTION_DEFAULT);
+  sites[0]  = 3;
+  sites[1]  = 0;
+  vrna_sc_mod(fc, ig_alt, sites, VRNA_SC_MOD_DEFAULT);
+  sites[0]  = 6;
+  sites[1]  = 0;
+  vrna_sc_mod(fc, ic_a, sites, VRNA_SC_MOD_DEFAULT);
+  e_alt     = vrna_eval_structure(fc, structure);
+  vrna_fold_compound_free(fc);
+
+  ck_assert(fabs((e_alt - e_ab) - 1.00) < 1e-6);
+}
+
+#main-pre
+{
+  srunner_set_tap(sr, "-");
+}

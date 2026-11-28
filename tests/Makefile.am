@@ -148,7 +148,8 @@ CHECKMK_FILES = \
               eval_structure.ts \
               walk.ts \
               neighbor.ts \
-              hash_table.ts
+              hash_table.ts \
+              mod_base_crossref.ts
 
 CHECK_CFILES = \
               energy_evaluation.c \
@@ -160,7 +161,8 @@ CHECK_CFILES = \
               eval_structure.c \
               walk.c \
               neighbor.c \
-              hash_table.c
+              hash_table.c \
+              mod_base_crossref.c
 
 LIBRARY_TESTS = energy_evaluation \
                 constraints \
@@ -171,7 +173,8 @@ LIBRARY_TESTS = energy_evaluation \
                 eval_structure \
                 walk \
                 neighbor \
-                hash_table
+                hash_table \
+                mod_base_crossref
 
 check_PROGRAMS = ${LIBRARY_TESTS}
 
