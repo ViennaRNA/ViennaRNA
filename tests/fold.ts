@@ -8,6 +8,46 @@
 #include <ViennaRNA/constraints/basic.h>
 #include <ViennaRNA/fold.h>
 #include <ViennaRNA/part_func.h>
+#include <ViennaRNA/fold_compound.h>
+#include <ViennaRNA/mfe/global.h>
+#include <ViennaRNA/grammar/mfe.h>
+
+/* records the (i, j) range an auxiliary grammar rule is called with */
+struct aux_range {
+  unsigned int  calls;
+  unsigned int  min_i, max_i;
+  unsigned int  min_j, max_j;
+};
+
+static int
+aux_range_cb(vrna_fold_compound_t *fc,
+             unsigned int         i,
+             unsigned int         j,
+             void                 *data)
+{
+  struct aux_range *r = (struct aux_range *)data;
+
+  if (r->calls == 0) {
+    r->min_i  = r->max_i = i;
+    r->min_j  = r->max_j = j;
+  } else {
+    if (i < r->min_i)
+      r->min_i = i;
+
+    if (i > r->max_i)
+      r->max_i = i;
+
+    if (j < r->min_j)
+      r->min_j = j;
+
+    if (j > r->max_j)
+      r->max_j = j;
+  }
+
+  r->calls++;
+
+  return INF;
+}
 
 #suite  MFE_Prediction
 
@@ -22,6 +62,42 @@
   float       en          = fold(seq1, structure);
   ck_assert(strcmp(str1, structure) == 0);
   free(structure);
+}
+
+#tcase  Auxiliary_Grammar
+
+#test test_aux_rule_segment_delimiters
+{
+  /* every generic auxiliary rule must be called for each segment [i, j],
+   * 1 <= i < j <= n, with the segment's 5' delimiter as i (vrna_gr_inside_f).
+   * Two rules are registered, so a rule index passed as i shows up as rule 0
+   * seeing i = 0 only and rule 1 seeing i = 1 only */
+  const char            *seq  = "GGGAAACCCAUAGCUAGCUAGCGGCCAAUU";
+  unsigned int          n     = 30;
+  struct aux_range      r0    = { 0 };
+  struct aux_range      r1    = { 0 };
+  char                  *structure  = (char *)vrna_alloc(sizeof(char) * (n + 1));
+  vrna_fold_compound_t  *fc         = vrna_fold_compound(seq, NULL, VRNA_OPTION_DEFAULT);
+
+  ck_assert_uint_ne(vrna_gr_add_aux(fc, &aux_range_cb, NULL, (void *)&r0, NULL, NULL), 0);
+  ck_assert_uint_ne(vrna_gr_add_aux(fc, &aux_range_cb, NULL, (void *)&r1, NULL, NULL), 0);
+
+  (void)vrna_mfe(fc, structure);
+
+  ck_assert_uint_eq(r0.calls, n * (n - 1) / 2);
+  ck_assert_uint_eq(r0.min_i, 1);
+  ck_assert_uint_eq(r0.max_i, n - 1);
+  ck_assert_uint_eq(r0.min_j, 2);
+  ck_assert_uint_eq(r0.max_j, n);
+
+  ck_assert_uint_eq(r1.calls, r0.calls);
+  ck_assert_uint_eq(r1.min_i, r0.min_i);
+  ck_assert_uint_eq(r1.max_i, r0.max_i);
+  ck_assert_uint_eq(r1.min_j, r0.min_j);
+  ck_assert_uint_eq(r1.max_j, r0.max_j);
+
+  free(structure);
+  vrna_fold_compound_free(fc);
 }
 
 #suite  Partition_Function

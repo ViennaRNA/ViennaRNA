@@ -512,9 +512,9 @@ fill_arrays(vrna_fold_compound_t  *fc,
 
       if (fc->aux_grammar)
         /* call auxiliary grammar rules */
-        for (size_t i = 0; i < vrna_array_size(fc->aux_grammar->aux); i++)
-          if (fc->aux_grammar->aux[i].cb)
-            (void)fc->aux_grammar->aux[i].cb(fc, i, j, fc->aux_grammar->aux[i].data);
+        for (size_t c = 0; c < vrna_array_size(fc->aux_grammar->aux); c++)
+          if (fc->aux_grammar->aux[c].cb)
+            (void)fc->aux_grammar->aux[c].cb(fc, i, j, fc->aux_grammar->aux[c].data);
     } /* end of j-loop */
 
     rotate_aux_arrays(helper_arrays, length);
