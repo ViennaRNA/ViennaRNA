@@ -249,6 +249,21 @@ typedef struct vrna_md_s vrna_md_t;
 #endif
 
 /**
+ *  @brief  Maximal number of distinct modified bases that a #vrna_md_t can hold
+ *
+ *  Modified bases occupy additional symbols of the sequence encoding alphabet,
+ *  immediately following the canonical ones.  Therefore, the number of
+ *  modified bases cannot exceed #MAXALPHA - 5.  Note that every additional
+ *  symbol increases the memory footprint of the modified base parameters
+ *  quadratically (see #MAX_ALPHABET in constraints/sc_cb_intern.h), so this
+ *  limit should only be raised with care.
+ *
+ *  @see  vrna_sc_mod_read_from_json(), vrna_sc_mod_read_from_jsonfile()
+ */
+#define VRNA_MOD_MAX_BASES  10
+
+
+/**
  *  @brief The data structure that contains the complete model details used throughout the calculations
  *
  *  For convenience reasons, we provide the type name #vrna_md_t to address this data structure
@@ -299,6 +314,17 @@ struct vrna_md_s {
   char    backtrack_type;                   /**<  @brief  Specifies in which matrix to backtrack */
   int     compute_bpp;                      /**<  @brief  Specifies whether or not backward recursions for base pair probability (bpp) computation will be performed */
   char    nonstandards[64];                 /**<  @brief  contains allowed non standard bases */
+  char          mod_letters[VRNA_MOD_MAX_BASES];              /**<  @brief  One-letter codes of the registered modified bases
+                                                               *
+                                                               *    The registry is filled by vrna_sc_mod_read_from_json() and
+                                                               *    its companions.  A modified base that is referenced by a
+                                                               *    parameter file before it is defined by another one obtains a
+                                                               *    provisional (undefined) entry here, with @em unmodified and
+                                                               *    @em fallback encodings set to 0.
+                                                               */
+  unsigned char mod_unmodified[VRNA_MOD_MAX_BASES];           /**<  @brief  Encoding of the unmodified base for each registered modified base */
+  unsigned char mod_fallback[VRNA_MOD_MAX_BASES];             /**<  @brief  Encoding of the fallback base for each registered modified base */
+  unsigned char n_mod_bases;                                  /**<  @brief  Number of registered modified bases */
   int     max_bp_span;                      /**<  @brief  maximum allowed base pair span */
 
   int     min_loop_size;                    /**<  @brief  Minimum size of hairpin loops

@@ -1,6 +1,7 @@
 #ifndef VIENNA_RNA_PACKAGE_CONSTRAINTS_SOFT_INTERN_H
 #define VIENNA_RNA_PACKAGE_CONSTRAINTS_SOFT_INTERN_H
 
+#include "ViennaRNA/model.h"
 #include "ViennaRNA/datastructures/array.h"
 
 #define MOD_PARAMS_STACK_dG     (1 << 0)
@@ -12,7 +13,13 @@
 #define MOD_PARAMS_DANGLES_dG   (1 << 6)
 #define MOD_PARAMS_DANGLES_dH   (1 << 7)
 
-#define MAX_ALPHABET  (6)
+/*
+ *  The encoding alphabet consists of the five canonical symbols 0..4
+ *  (0 = anything / unknown, 1 = A, 2 = C, 3 = G, 4 = U) and the symbols
+ *  6..(5 + VRNA_MOD_MAX_BASES) that are assigned to the modified bases
+ *  registered in the vrna_md_t data structure.
+ */
+#define MAX_ALPHABET  (6 + VRNA_MOD_MAX_BASES)
 #define MAX_PAIRS     (NBPAIRS + 1 + 25)
 
 
@@ -22,6 +29,15 @@ struct vrna_sc_mod_param_s {
 
   char          *name;
   char          one_letter_code;
+
+  /* symbol of this modified base within the encoding alphabet */
+  unsigned int  encoding;
+
+  /* for each symbol of the alphabet: the letter and the symbol to use
+   * when computing the reference (unmodified) energy contribution */
+  char          nt[MAX_ALPHABET];
+  unsigned char nt_ref[MAX_ALPHABET];
+
   char          unmodified;
   char          fallback;
   char          pairing_partners[7];
