@@ -139,6 +139,7 @@ vrna_fold_compound_free(vrna_fold_compound_t *fc)
         free(fc->sequence);
         free(fc->sequence_encoding);
         free(fc->sequence_encoding2);
+        free(fc->sequence_encoding_mod);
         free(fc->ptype);
         free(fc->ptype_pf_compat);
         vrna_sc_free(fc->sc);

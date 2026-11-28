@@ -270,6 +270,17 @@ struct vrna_fc_s {
 
       short *sequence_encoding2;
 
+      short *sequence_encoding_mod;     /**<  @brief  Numerical encoding of the input sequence with
+                                         *            modified base symbols preserved
+                                         *
+                                         *    Positions that carry a modified base are encoded with the
+                                         *    symbol that has been assigned to that modification (see
+                                         *    vrna_sc_mod_read_from_json()).  All other positions are
+                                         *    identical to #vrna_fold_compound_t.sequence_encoding.
+                                         *    The array is @em NULL unless modified base support has
+                                         *    been activated through one of the vrna_sc_mod*() functions.
+                                         *    @warning   Only available if @verbatim type==VRNA_FC_TYPE_SINGLE @endverbatim
+                                         */
 
       char *ptype;                      /**<  @brief  Pair type array
                                          *
