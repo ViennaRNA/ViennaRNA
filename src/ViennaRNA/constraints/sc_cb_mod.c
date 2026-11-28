@@ -346,6 +346,27 @@ free_energy_corrections(void *d);
  # BEGIN OF FUNCTION DEFINITIONS #
  #################################
  */
+PRIVATE INLINE unsigned int
+mod_ref(const vrna_md_t                    *md,
+        const struct vrna_sc_mod_param_s  *params,
+        unsigned int                      enc)
+{
+  /*
+   *  Return the symbol whose energy contribution serves as the reference
+   *  (i.e. unmodified) contribution for the symbol enc.
+   */
+  if (enc == params->encoding)
+    return params->fallback_encoding;
+
+  if ((enc > 5) &&
+      ((enc - 6) < md->n_mod_bases) &&
+      (md->mod_fallback[enc - 6] > 0))
+    return md->mod_fallback[enc - 6];
+
+  return (enc > 5) ? 0 : enc;
+}
+
+
 PUBLIC int
 vrna_sc_mod_json(vrna_fold_compound_t *fc,
                  const char           *json,
@@ -413,14 +434,40 @@ vrna_sc_mod(vrna_fold_compound_t      *fc,
     unsigned int        *sn       = fc->strand_number;
     unsigned int        *ss       = fc->strand_start;
     vrna_md_t           *md       = &(fc->params->model_details);
-    char                bases[8]  = "_ACGUTM";
     char                *modchars = NULL;
     energy_corrections  *diffs;
-    bases[6]  = params->one_letter_code;
-    diffs     = (energy_corrections *)vrna_alloc(sizeof(energy_corrections));
+
+    diffs = (energy_corrections *)vrna_alloc(sizeof(energy_corrections));
+
+    /*
+     *  Preserve the symbols of the modified bases in a separate encoding
+     *  array.  All modified base parameters are attached before any of the
+     *  folding callbacks is invoked, hence the array is complete as soon as
+     *  the actual computations start.
+     */
+    if (!fc->sequence_encoding_mod) {
+      fc->sequence_encoding_mod = (short *)vrna_alloc(sizeof(short) * (fc->length + 2));
+      memcpy(fc->sequence_encoding_mod,
+             fc->sequence_encoding,
+             sizeof(short) * (fc->length + 2));
+    }
 
     /* copy ptypes */
     memcpy(&(diffs->ptypes[0][0]), &(params->ptypes[0][0]), sizeof(params->ptypes));
+
+    /*
+     *  Warn about modified bases that the parameters refer to, but for which
+     *  no parameter file has been loaded (yet).
+     */
+    for (unsigned int sym = 6; sym < MAX_ALPHABET; sym++) {
+      if ((sym != params->encoding) &&
+          (params->nt[sym]) &&
+          (params->nt_ref[sym] == 0))
+        vrna_log_warning("parameters of \"%c\" refer to modified base \"%c\", "
+                         "but no parameters for that modification have been provided",
+                         params->one_letter_code,
+                         params->nt[sym]);
+    }
 
     /* count number of modification sites */
     for (nmods = 0; modification_sites[nmods]; nmods++);
@@ -473,7 +520,7 @@ vrna_sc_mod(vrna_fold_compound_t      *fc,
           vrna_log_warning(
             "modification site %u lists wrong unmodified base %c (should be %c)",
             msite,
-            bases[fc->sequence_encoding[msite]],
+            params->nt[fc->sequence_encoding[msite]],
             params->fallback);
 
         continue;
@@ -481,6 +528,10 @@ vrna_sc_mod(vrna_fold_compound_t      *fc,
 
       vrna_array_append(diffs->modification_sites[strand], actual_msite);
       vrna_array_append(modsites_kept, msite);
+
+      /* remember the symbol of this modification site */
+      if (fc->sequence_encoding_mod)
+        fc->sequence_encoding_mod[msite] = (short)params->encoding;
 
       /* increase return value per modified base we found */
       ret++;
@@ -806,9 +857,6 @@ init_stacks(struct vrna_sc_mod_param_s  *params,
             energy_corrections          *diffs,
             vrna_param_t                *P)
 {
-  char          nt[MAX_ALPHABET] = {
-    '\0', 'A', 'C', 'G', 'U', 'M'
-  };
   unsigned int  i, si, sj, enc_unmod, enc_pp, tt, pair_MP, pair_PM;
   int           e,
                 (*dG)[MAX_PAIRS][MAX_ALPHABET][MAX_ALPHABET],
@@ -821,14 +869,13 @@ init_stacks(struct vrna_sc_mod_param_s  *params,
   enc_unmod = params->fallback_encoding;
   dG        = &(params->stack_dG);
   dH        = &(params->stack_dH);
-  nt[5]     = params->one_letter_code;
 
   if (params->available & MOD_PARAMS_STACK_dG) {
     for (i = 1; i <= params->num_ptypes; i += 2) {
       enc_pp = params->pairing_partners_encoding[(i - 1) / 2];
       /* pair type of unmodified version as encoded in RNAlib */
-      pair_MP = md->pair[enc_unmod][enc_pp];
-      pair_PM = md->pair[enc_pp][enc_unmod];
+      pair_MP = md->pair[enc_unmod][mod_ref(md, params, enc_pp)];
+      pair_PM = md->pair[mod_ref(md, params, enc_pp)][enc_unmod];
 
       if (pair_MP == 0)
         pair_MP = 7;
@@ -838,16 +885,7 @@ init_stacks(struct vrna_sc_mod_param_s  *params,
 
       for (si = 1; si < MAX_ALPHABET; si++) {
         for (sj = 1; sj < MAX_ALPHABET; sj++) {
-          if (si == 5) {
-            if (sj == 5)
-              tt = md->pair[enc_unmod][enc_unmod];
-            else
-              tt = md->pair[sj][enc_unmod];
-          } else if (sj == 5) {
-            tt = md->pair[enc_unmod][si];
-          } else {
-            tt = md->pair[sj][si];
-          }
+          tt = md->pair[mod_ref(md, params, sj)][mod_ref(md, params, si)];
 
           if (tt == 0)
             tt = 7;
@@ -861,10 +899,10 @@ init_stacks(struct vrna_sc_mod_param_s  *params,
             diffs->stack_diff[i][sj][si] = e - P->stack[pair_MP][tt];
 
             vrna_log_debug("d_stack(%c%c, %c%c) = %d = %d - %d",
-                   nt[5],
-                   nt[enc_pp],
-                   nt[sj],
-                   nt[si],
+                   params->nt[params->encoding],
+                   params->nt[enc_pp],
+                   params->nt[sj],
+                   params->nt[si],
                    diffs->stack_diff[i][sj][si],
                    e,
                    P->stack[pair_MP][tt]);
@@ -879,10 +917,10 @@ init_stacks(struct vrna_sc_mod_param_s  *params,
             diffs->stack_diff[i + 1][sj][si] = e - P->stack[pair_PM][tt];
 
             vrna_log_debug("d_stack(%c%c, %c%c) = %d = %d - %d",
-                   nt[enc_pp],
-                   nt[5],
-                   nt[sj],
-                   nt[si],
+                   params->nt[enc_pp],
+                   params->nt[params->encoding],
+                   params->nt[sj],
+                   params->nt[si],
                    diffs->stack_diff[i + 1][sj][si],
                    e,
                    P->stack[pair_PM][tt]);
@@ -899,9 +937,6 @@ init_mismatches(struct vrna_sc_mod_param_s  *params,
                 energy_corrections          *diffs,
                 vrna_param_t                *P)
 {
-  char          nt[MAX_ALPHABET] = {
-    '\0', 'A', 'C', 'G', 'U', 'M'
-  };
 
   char          bp[3] = {
     0
@@ -921,7 +956,6 @@ init_mismatches(struct vrna_sc_mod_param_s  *params,
   enc_unmod = params->fallback_encoding;
   dG        = &(params->mismatch_dG);
   dH        = &(params->mismatch_dH);
-  nt[5]     = params->one_letter_code;
 
   if (params->available & MOD_PARAMS_MISMATCH_dG) {
     /*  go through all enclosing base pair types, including those that
@@ -942,15 +976,15 @@ init_mismatches(struct vrna_sc_mod_param_s  *params,
         enc_pp = params->pairing_partners_encoding[(i - NBPAIRS - 1) / 2];
         /* pair type of unmodified version as encoded in RNAlib */
         if ((i - NBPAIRS - 1) % 2) {
-          pair_enc = md->pair[enc_unmod][enc_pp];
+          pair_enc = md->pair[enc_unmod][mod_ref(md, params, enc_pp)];
 
-          bp[1] = nt[5];
-          bp[0] = nt[enc_pp];
+          bp[1] = params->nt[params->encoding];
+          bp[0] = params->nt[enc_pp];
         } else {
-          pair_enc = md->pair[enc_pp][enc_unmod];
+          pair_enc = md->pair[mod_ref(md, params, enc_pp)][enc_unmod];
 
-          bp[0] = nt[5];
-          bp[1] = nt[enc_pp];
+          bp[0] = params->nt[params->encoding];
+          bp[1] = params->nt[enc_pp];
         }
         if (pair_enc == 0)
           pair_enc = 7;
@@ -958,15 +992,8 @@ init_mismatches(struct vrna_sc_mod_param_s  *params,
 
       for (si = 1; si < MAX_ALPHABET; si++) {
         for (sj = 1; sj < MAX_ALPHABET; sj++) {
-          if (si == 5)
-            siu = enc_unmod;
-          else
-            siu = si;
-
-          if (sj == 5)
-            sju = enc_unmod;
-          else
-            sju = sj;
+          siu = mod_ref(md, params, si);
+          sju = mod_ref(md, params, sj);
 
           if ((*dG)[i][si][sj] != INF) {
             if (params->available & MOD_PARAMS_MISMATCH_dH)
@@ -983,8 +1010,8 @@ init_mismatches(struct vrna_sc_mod_param_s  *params,
             vrna_log_debug("d_mm(%c%c, %c, %c) = %d = %d - %d",
                    bp[0],
                    bp[1],
-                   nt[si],
-                   nt[sj],
+                   params->nt[si],
+                   params->nt[sj],
                    diffs->mismatch_diff[i][si][sj],
                    e,
                    P->mismatchM[pair_enc][siu][sju]);
@@ -1001,9 +1028,6 @@ init_dangles(struct vrna_sc_mod_param_s *params,
              energy_corrections         *diffs,
              vrna_param_t               *P)
 {
-  char          nt[MAX_ALPHABET] = {
-    '\0', 'A', 'C', 'G', 'U', 'M'
-  };
 
   char          bp[3] = {
     0
@@ -1024,7 +1048,6 @@ init_dangles(struct vrna_sc_mod_param_s *params,
   dH5       = &(params->dangle5_dH);
   dG3       = &(params->dangle3_dG);
   dH3       = &(params->dangle3_dH);
-  nt[5]     = params->one_letter_code;
 
   if (params->available & MOD_PARAMS_DANGLES_dG) {
     /* process all closing pairs without modified bases */
@@ -1040,25 +1063,22 @@ init_dangles(struct vrna_sc_mod_param_s *params,
         enc_pp = params->pairing_partners_encoding[(i - NBPAIRS - 1) / 2];
         /* pair type of unmodified version as encoded in RNAlib */
         if ((i - NBPAIRS - 1) % 2) {
-          pair_enc = md->pair[enc_unmod][enc_pp];
+          pair_enc = md->pair[enc_unmod][mod_ref(md, params, enc_pp)];
 
-          bp[1] = nt[5];
-          bp[0] = nt[enc_pp];
+          bp[1] = params->nt[params->encoding];
+          bp[0] = params->nt[enc_pp];
         } else {
-          pair_enc = md->pair[enc_pp][enc_unmod];
+          pair_enc = md->pair[mod_ref(md, params, enc_pp)][enc_unmod];
 
-          bp[0] = nt[5];
-          bp[1] = nt[enc_pp];
+          bp[0] = params->nt[params->encoding];
+          bp[1] = params->nt[enc_pp];
         }
         if (pair_enc == 0)
           pair_enc = 7;
       }
 
       for (si = 1; si < MAX_ALPHABET; si++) {
-        if (si == 5)
-          siu = enc_unmod;
-        else
-          siu = si;
+        siu = mod_ref(md, params, si);
 
         if ((*dG5)[i][si] != INF) {
           if (params->available & MOD_PARAMS_DANGLES_dH)
@@ -1071,7 +1091,7 @@ init_dangles(struct vrna_sc_mod_param_s *params,
           vrna_log_debug("d_d5(%c%c, %c) = %d = %d - %d",
                  bp[0],
                  bp[1],
-                 nt[si],
+                 params->nt[si],
                  diffs->dangle5_diff[i][si],
                  e,
                  P->dangle5[pair_enc][siu]);
@@ -1088,7 +1108,7 @@ init_dangles(struct vrna_sc_mod_param_s *params,
           vrna_log_debug("d_d3(%c%c, %c) = %d = %d - %d",
                  bp[0],
                  bp[1],
-                 nt[si],
+                 params->nt[si],
                  diffs->dangle3_diff[i][si],
                  e,
                  P->dangle3[pair_enc][siu]);
@@ -1104,9 +1124,6 @@ init_terminal(struct vrna_sc_mod_param_s  *params,
               energy_corrections          *diffs,
               vrna_param_t                *P)
 {
-  char          nt[MAX_ALPHABET] = {
-    '\0', 'A', 'C', 'G', 'U', 'M'
-  };
   unsigned int  i, enc_unmod, enc_pp, tt;
   int           e, (*dG)[MAX_PAIRS], (*dH)[MAX_PAIRS], Terminal_unmod;
   double        tempf;
@@ -1117,12 +1134,11 @@ init_terminal(struct vrna_sc_mod_param_s  *params,
   enc_unmod = params->fallback_encoding;
   dG        = &(params->terminal_dG);
   dH        = &(params->terminal_dH);
-  nt[5]     = params->one_letter_code;
 
   if (params->available & MOD_PARAMS_TERMINAL_dG) {
     for (i = 1; i <= params->num_ptypes; i += 2) {
       enc_pp          = params->pairing_partners_encoding[(i - 1) / 2];
-      tt              = md->pair[enc_unmod][enc_pp];
+      tt              = md->pair[enc_unmod][mod_ref(md, params, enc_pp)];
       Terminal_unmod  = (tt > 2) ? P->TerminalAU : 0; /* terminal AU only for AU and GU pairs */
 
       if ((*dG)[i] != INF) {
@@ -1134,8 +1150,8 @@ init_terminal(struct vrna_sc_mod_param_s  *params,
         diffs->terminal_diff[i] = e - Terminal_unmod;
 
         vrna_log_debug("d_term(%c%c) = %d = %d - %d",
-               nt[5],
-               nt[enc_pp],
+               params->nt[params->encoding],
+               params->nt[enc_pp],
                diffs->terminal_diff[i],
                e,
                Terminal_unmod);
@@ -1150,8 +1166,8 @@ init_terminal(struct vrna_sc_mod_param_s  *params,
         diffs->terminal_diff[i + 1] = e - Terminal_unmod;
 
         vrna_log_debug("d_term(%c%c) = %d = %d - %d",
-               nt[enc_pp],
-               nt[5],
+               params->nt[enc_pp],
+               params->nt[params->encoding],
                diffs->terminal_diff[i + 1],
                e,
                Terminal_unmod);
@@ -1621,32 +1637,20 @@ prepare_mod_data(vrna_fold_compound_t *fc,
       ((event & VRNA_OPTION_F3) && ((*(unsigned int *)event_data) == fc->length)) ||
       ((event & VRNA_OPTION_F5) && ((*(unsigned int *)event_data) == 1)) ||
       (diff->enc == NULL)) {
-    unsigned int  *ss, *so, strand;
-    size_t        i, j, k;
-
-    ss = fc->strand_start;
-    so = fc->strand_order;
-
     free(diff->enc);
     diff->enc = (short *)vrna_alloc(sizeof(short) * (fc->length + 2));
 
     if (!diff->enc)
       return 1;
 
-    memcpy(diff->enc, fc->sequence_encoding, sizeof(short) * (fc->length + 1));
-
-    /* correct for all known modification sites */
-    for (i = 0; i < fc->strands; i++) {
-      strand = so[i];
-
-      if (strand > vrna_array_size(diff->modification_sites))
-        return 1; /* return with non-zero value to indicate error */
-
-      for (j = 0; j < vrna_array_size(diff->modification_sites[strand]); j++) {
-        k = diff->modification_sites[strand][j] + ss[strand] - 1;
-        diff->enc[k] = 5;
-      }
-    }
+    if (fc->sequence_encoding_mod)
+      memcpy(diff->enc,
+             fc->sequence_encoding_mod,
+             sizeof(short) * (fc->length + 1));
+    else
+      memcpy(diff->enc,
+             fc->sequence_encoding,
+             sizeof(short) * (fc->length + 1));
   }
 
   return ret;
