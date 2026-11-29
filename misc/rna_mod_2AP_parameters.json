@@ -1,0 +1,35 @@
+{
+  "modified_base" : {
+    "name" : "2-aminopurine riboside (2AP)",
+    "sources" : [
+      {
+        "authors" : "Melissa C. Hopfinger, Charles C. Kirkpatrick and Brent M. Znosko",
+        "title" : "Predictions and analyses of RNA nearest neighbor parameters for modified nucleotides",
+        "journal" : "Nucleic Acids Research, 48(16):8901-8913",
+        "year" : 2020,
+        "doi" : "10.1093/nar/gkaa654",
+        "comments" : "Predicted NN free energies of Table S9, 2AP:U base pairs"
+      }
+    ],
+    "remarks" : [
+      "No experimental NN parameters exist for 2AP:U pairs, hence all values are predicted ones",
+      "The one-letter code 2 follows the abbreviation used in the source"
+    ],
+    "unmodified" : "A",
+    "fallback" : "A",
+    "one_letter_code" : "2",
+    "pairing_partners" : [
+      "U"
+    ],
+    "stacking_energies" : {
+      "2AUU" : -0.98,
+      "2CUG" : -2.05,
+      "2GUC" : -1.92,
+      "2UUA" : -1.05,
+      "A2UU" : -1.03,
+      "C2GU" : -1.78,
+      "G2CU" : -1.99,
+      "U2AU" : -1.21
+    }
+  }
+}

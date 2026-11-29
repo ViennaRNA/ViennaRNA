@@ -1,0 +1,35 @@
+{
+  "modified_base" : {
+    "name" : "2,6-diaminopurine riboside (DAP)",
+    "sources" : [
+      {
+        "authors" : "Melissa C. Hopfinger, Charles C. Kirkpatrick and Brent M. Znosko",
+        "title" : "Predictions and analyses of RNA nearest neighbor parameters for modified nucleotides",
+        "journal" : "Nucleic Acids Research, 48(16):8901-8913",
+        "year" : 2020,
+        "doi" : "10.1093/nar/gkaa654",
+        "comments" : "Predicted NN free energies of Table S10, DAP:U base pairs"
+      }
+    ],
+    "remarks" : [
+      "Experimental values take precedence, predicted values are used where the table lists no measurement",
+      "The one-letter code 4 leaves the letter D to dihydrouridine"
+    ],
+    "unmodified" : "A",
+    "fallback" : "A",
+    "one_letter_code" : "4",
+    "pairing_partners" : [
+      "U"
+    ],
+    "stacking_energies" : {
+      "4AUU" : -1.45,
+      "4CUG" : -2.62,
+      "4GUC" : -2.28,
+      "4UUA" : -1.41,
+      "A4UU" : -1.42,
+      "C4GU" : -2.72,
+      "G4CU" : -3.1,
+      "U4AU" : -1.78
+    }
+  }
+}

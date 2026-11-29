@@ -7,7 +7,9 @@ energy_parameter_files = \
     dna_mathews2004.par \
     rna_langdon2018.par \
     rna_misc_special_hairpins.par \
+    rna_mod_2AP_parameters.json \
     rna_mod_7DA_parameters.json \
+    rna_mod_DAP_parameters.json \
     rna_mod_inosine_parameters.json \
     rna_mod_isocytidine_parameters.json \
     rna_mod_isoguanosine_parameters.json \
