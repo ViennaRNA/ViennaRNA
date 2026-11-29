@@ -198,6 +198,81 @@
   ck_assert(fabs(e_mod - e_ref) > 1e-6);
 }
 
+#test test_shipped_aminopurine_parameters
+{
+  /*
+   *  The 2-aminopurine and 2,6-diaminopurine parameter files describe bases
+   *  that replace adenine and pair with uridine.  Both must be usable from the
+   *  same registry and must correct the stack
+   *
+   *    5' C 2AP 3'
+   *    3' G  U  5'
+   */
+  const char            *dir;
+  char                  file_2ap[1024], file_dap[1024];
+  vrna_md_t             md;
+  vrna_sc_mod_param_t   ap, dap;
+  vrna_fold_compound_t  *fc;
+  unsigned int          sites[2], i;
+  char                  structure[9];
+  double                e_ref, e_ap, e_dap;
+  FILE                  *fp;
+
+  dir = getenv("MISC_DIR");
+  if (dir == NULL)
+    dir = "../misc";
+
+  snprintf(file_2ap, sizeof(file_2ap), "%s/rna_mod_2AP_parameters.json", dir);
+  snprintf(file_dap, sizeof(file_dap), "%s/rna_mod_DAP_parameters.json", dir);
+
+  fp = fopen(file_2ap, "r");
+  ck_assert_msg(fp != NULL, "cannot open %s", file_2ap);
+  fclose(fp);
+
+  fp = fopen(file_dap, "r");
+  ck_assert_msg(fp != NULL, "cannot open %s", file_dap);
+  fclose(fp);
+
+  vrna_md_set_default(&md);
+  ap  = vrna_sc_mod_read_from_jsonfile(file_2ap, &md);
+  dap = vrna_sc_mod_read_from_jsonfile(file_dap, &md);
+
+  ck_assert_ptr_nonnull(ap);
+  ck_assert_ptr_nonnull(dap);
+  ck_assert_int_eq(ap->one_letter_code, '2');
+  ck_assert_int_eq(dap->one_letter_code, '4');
+  ck_assert_int_ne((int)ap->encoding, (int)dap->encoding);
+  ck_assert_int_eq(md.n_mod_bases, 2);
+
+  for (i = 0; i < 4; i++)
+    structure[i] = '(';
+  for (i = 4; i < 8; i++)
+    structure[i] = ')';
+  structure[8] = '\0';
+
+  fc    = vrna_fold_compound("GCAG&CUGC", &md, VRNA_OPTION_DEFAULT);
+  e_ref = vrna_eval_structure(fc, structure);
+
+  sites[0] = 3;
+  sites[1] = 0;
+  vrna_sc_mod(fc, ap, sites, VRNA_SC_MOD_DEFAULT);
+  e_ap = vrna_eval_structure(fc, structure);
+  vrna_fold_compound_free(fc);
+
+  fc    = vrna_fold_compound("GCAG&CUGC", &md, VRNA_OPTION_DEFAULT);
+  ck_assert_ptr_nonnull(fc);
+  e_ref = vrna_eval_structure(fc, structure);
+  sites[0] = 3;
+  sites[1] = 0;
+  vrna_sc_mod(fc, dap, sites, VRNA_SC_MOD_DEFAULT);
+  e_dap = vrna_eval_structure(fc, structure);
+  vrna_fold_compound_free(fc);
+
+  ck_assert(fabs(e_ap - e_ref) > 1e-6);
+  ck_assert(fabs(e_dap - e_ref) > 1e-6);
+  ck_assert(fabs(e_dap - e_ap) > 1e-6);
+}
+
 #main-pre
 {
   srunner_set_tap(sr, "-");
