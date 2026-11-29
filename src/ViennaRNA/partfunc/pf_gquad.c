@@ -254,6 +254,13 @@ vrna_gq_pos_pf(vrna_fold_compound_t * fc){
                                 data,
                                 NULL,
                                 NULL);
+      /* a G-quadruplex spanning more than one strand has no energy
+       * parameters at all (there's no such thing as an inter-molecular
+       * quadruplex in this model), so it must never be scored here */
+      if (fc->strand_number &&
+          fc->strand_number[i] != fc->strand_number[j])
+        continue;
+
       if ((q != 0.) &&
           (j - i + 1 <= n - n2)) {
 #ifndef VRNA_DISABLE_C11_FEATURES
