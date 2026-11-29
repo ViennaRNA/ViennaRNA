@@ -7,6 +7,8 @@ rna_turner1999.par
 rna_turner2004.par
 rna_mod_7DA_parameters.json
 rna_mod_inosine_parameters.json
+rna_mod_isocytidine_parameters.json
+rna_mod_isoguanosine_parameters.json
 rna_mod_m5C_parameters.json
 rna_mod_m6A_parameters.json
 rna_mod_n1methylpseudouridine_dutta_parameters.json

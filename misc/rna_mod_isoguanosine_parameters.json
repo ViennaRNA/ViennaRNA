@@ -1,0 +1,51 @@
+{
+  "modified_base" : {
+    "name" : "Isoguanosine (iG)",
+    "sources" : [
+      {
+        "authors" : "Melissa C. Hopfinger, Charles C. Kirkpatrick and Brent M. Znosko",
+        "title" : "Predictions and analyses of RNA nearest neighbor parameters for modified nucleotides",
+        "journal" : "Nucleic Acids Research, 48(16):8901-8913",
+        "year" : 2020,
+        "doi" : "10.1093/nar/gkaa654",
+        "comments" : "Predicted NN free energies of Table S11, iG:iC base pairs"
+      },
+      {
+        "authors" : "Fang-Chieh Chou, Wipapat Kladwang, Kalli Kappel, and Rhiju Das",
+        "title" : "Blind tests of RNA nearest-neighbor energy prediction",
+        "journal" : "Proceedings of the National Academy of Sciences, 113(30):8430-8435",
+        "year" : 2016,
+        "doi" : "10.1073/pnas.1523335113",
+        "comments" : "Experimental NN free energies of iG:iC base pairs, as listed in Table S11 of Hopfinger et al."
+      }
+    ],
+    "remarks" : [
+      "Experimental values take precedence, predicted values of the NAR 2020 parameter set are used where no experiment is available",
+      "The one-letter code B follows the AEGIS notation, where B pairs with S (isocytidine); the parameters of S are provided by rna_mod_isocytidine_parameters.json",
+      "The terminal energy is assumed to be the same for both orientations of the modified base pair"
+    ],
+    "unmodified" : "G",
+    "fallback" : "G",
+    "one_letter_code" : "B",
+    "pairing_partners" : [
+      "S"
+    ],
+    "stacking_energies" : {
+      "ABUS" : -2.45,
+      "BASU" : -2.66,
+      "BUSA" : -2.53,
+      "BCSG" : -4,
+      "BGSC" : -3.46,
+      "BBSS" : -3.3,
+      "BSSB" : -4.61,
+      "CBGS" : -2.46,
+      "GBCS" : -3.07,
+      "SSBB" : -3.3,
+      "UBAS" : -2.58
+    },
+    "terminal_energies" : {
+      "BS" : -0.19,
+      "SB" : -0.19
+    }
+  }
+}
