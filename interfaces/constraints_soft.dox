@@ -156,6 +156,24 @@ This function is attached as overloaded method @p sc_mod_inosine() to objects of
 @endparblock
 
 
+@fn int vrna_sc_mod_2AP(vrna_fold_compound_t *fc, const unsigned int *modification_sites, unsigned int options)
+@scripting
+@parblock
+This function is attached as overloaded method @p sc_mod_2AP() to objects of type
+@p fold_compound with default @p options = #VRNA_SC_MOD_DEFAULT. See, e.g.
+@rstinline :py:meth:`RNA.fold_compound.sc_mod_2AP()` in the :doc:`/api/python` @endrst.
+@endparblock
+
+
+@fn int vrna_sc_mod_DAP(vrna_fold_compound_t *fc, const unsigned int *modification_sites, unsigned int options)
+@scripting
+@parblock
+This function is attached as overloaded method @p sc_mod_DAP() to objects of type
+@p fold_compound with default @p options = #VRNA_SC_MOD_DEFAULT. See, e.g.
+@rstinline :py:meth:`RNA.fold_compound.sc_mod_DAP()` in the :doc:`/api/python` @endrst.
+@endparblock
+
+
 @fn int vrna_sc_mod_isoguanosine(vrna_fold_compound_t *fc, const unsigned int *modification_sites, unsigned int options)
 @scripting
 @parblock

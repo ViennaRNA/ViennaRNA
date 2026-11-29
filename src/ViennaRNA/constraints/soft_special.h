@@ -388,6 +388,56 @@ vrna_sc_mod_isocytidine(vrna_fold_compound_t  *fc,
 
 
 /**
+ *  @brief  Add soft constraint callbacks for 2-aminopurine riboside (2AP)
+ *
+ *  This is a convenience wrapper to add support for 2-aminopurine riboside
+ *  using the soft constraint callback mechanism. Modification sites are
+ *  provided as a list of sequence positions (1-based). Energy parameter
+ *  corrections are derived from @rstinline :cite:t:`doi:10.1093/nar/gkaa654` @endrst.
+ *
+ *  2-aminopurine riboside uses the one-letter code @p 2 and pairs with
+ *  uridine only.
+ *
+ *  @see  #VRNA_SC_MOD_CHECK_FALLBACK, #VRNA_SC_MOD_CHECK_UNMOD, #VRNA_SC_MOD_SILENT,
+ *        #VRNA_SC_MOD_DEFAULT, vrna_sc_mod_DAP()
+ *
+ *  @param  fc                  The fold_compound the corrections should be bound to
+ *  @param  modification_sites  A list of modification site, i.e. positions that contain the modified base (1-based, last element in the list indicated by 0)
+ *  @param  options             A bitvector of options how to handle the input, e.g. #VRNA_SC_MOD_DEFAULT
+ *  @return Number of sequence positions modified base parameters will be used for
+ */
+int
+vrna_sc_mod_2AP(vrna_fold_compound_t  *fc,
+                const unsigned int    *modification_sites,
+                unsigned int          options);
+
+
+/**
+ *  @brief  Add soft constraint callbacks for 2,6-diaminopurine riboside (DAP)
+ *
+ *  This is a convenience wrapper to add support for 2,6-diaminopurine
+ *  riboside using the soft constraint callback mechanism. Modification sites
+ *  are provided as a list of sequence positions (1-based). Energy parameter
+ *  corrections are derived from @rstinline :cite:t:`doi:10.1093/nar/gkaa654` @endrst.
+ *
+ *  2,6-diaminopurine riboside uses the one-letter code @p 4 and pairs with
+ *  uridine only. The letter @p D is already taken by dihydrouridine.
+ *
+ *  @see  #VRNA_SC_MOD_CHECK_FALLBACK, #VRNA_SC_MOD_CHECK_UNMOD, #VRNA_SC_MOD_SILENT,
+ *        #VRNA_SC_MOD_DEFAULT, vrna_sc_mod_2AP()
+ *
+ *  @param  fc                  The fold_compound the corrections should be bound to
+ *  @param  modification_sites  A list of modification site, i.e. positions that contain the modified base (1-based, last element in the list indicated by 0)
+ *  @param  options             A bitvector of options how to handle the input, e.g. #VRNA_SC_MOD_DEFAULT
+ *  @return Number of sequence positions modified base parameters will be used for
+ */
+int
+vrna_sc_mod_DAP(vrna_fold_compound_t  *fc,
+                const unsigned int    *modification_sites,
+                unsigned int          options);
+
+
+/**
  * @}
  */
 #endif

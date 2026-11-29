@@ -380,6 +380,8 @@ currently includes paraneter sets for
   * [dihydrouridine][file_param_dihydrouridine]
   * [isoguanosine (iG)][file_param_isoguanosine]
   * [isocytidine (iC)][file_param_isocytidine]
+  * [2-aminopurine (2AP)][file_param_2AP]
+  * [2,6-diaminopurine (DAP)][file_param_DAP]
 
 Note that the isoguanosine and isocytidine parameters refer to each other,
 since these two bases form a base pair of their own. Files that refer to
@@ -433,6 +435,8 @@ Ivo Hofacker, Spring 2006
 [file_param_dihydrouridine]: https://github.com/ViennaRNA/ViennaRNA/blob/master/misc/rna_mod_dihydrouridine_parameters.json
 [file_param_isoguanosine]: https://github.com/ViennaRNA/ViennaRNA/blob/master/misc/rna_mod_isoguanosine_parameters.json
 [file_param_isocytidine]: https://github.com/ViennaRNA/ViennaRNA/blob/master/misc/rna_mod_isocytidine_parameters.json
+[file_param_2AP]: https://github.com/ViennaRNA/ViennaRNA/blob/master/misc/rna_mod_2AP_parameters.json
+[file_param_DAP]: https://github.com/ViennaRNA/ViennaRNA/blob/master/misc/rna_mod_DAP_parameters.json
 [vrna_website]: https://www.tbi.univie.ac.at/RNA
 [vrna_github]: https://github.com/ViennaRNA/ViennaRNA
 [vrna_website_manpages]: https://www.tbi.univie.ac.at/RNA/documentation.html#programs

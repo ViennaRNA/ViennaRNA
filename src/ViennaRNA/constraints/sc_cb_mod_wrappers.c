@@ -104,3 +104,27 @@ vrna_sc_mod_isocytidine(vrna_fold_compound_t  *fc,
                           options);
 }
 
+
+PUBLIC int
+vrna_sc_mod_2AP(vrna_fold_compound_t  *fc,
+                const unsigned int    *modification_sites,
+                unsigned int          options)
+{
+  return vrna_sc_mod_json(fc,
+                          (const char *)parameter_set_rna_mod_2AP,
+                          modification_sites,
+                          options);
+}
+
+
+PUBLIC int
+vrna_sc_mod_DAP(vrna_fold_compound_t  *fc,
+                const unsigned int    *modification_sites,
+                unsigned int          options)
+{
+  return vrna_sc_mod_json(fc,
+                          (const char *)parameter_set_rna_mod_DAP,
+                          modification_sites,
+                          options);
+}
+

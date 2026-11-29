@@ -65,6 +65,8 @@ vrna_sc_mod_param_t my_sc_mod_read_from_json(std::string json, vrna_md_t *md = N
 %feature("kwargs") sc_mod_inosine;
 %feature("kwargs") sc_mod_isoguanosine;
 %feature("kwargs") sc_mod_isocytidine;
+%feature("kwargs") sc_mod_2AP;
+%feature("kwargs") sc_mod_DAP;
 %feature("kwargs") sc_mod_7DA;
 %feature("kwargs") sc_mod_purine;
 %feature("kwargs") sc_mod_dihydrouridine;
@@ -127,6 +129,20 @@ vrna_sc_mod_param_t my_sc_mod_read_from_json(std::string json, vrna_md_t *md = N
                      unsigned int options = VRNA_SC_MOD_DEFAULT) {
     modification_sites.push_back(0); /* end marker for C-implementation */
     return vrna_sc_mod_isocytidine($self, &modification_sites[0], options);
+  }
+
+  int
+  sc_mod_2AP(std::vector<unsigned int> modification_sites,
+             unsigned int options = VRNA_SC_MOD_DEFAULT) {
+    modification_sites.push_back(0); /* end marker for C-implementation */
+    return vrna_sc_mod_2AP($self, &modification_sites[0], options);
+  }
+
+  int
+  sc_mod_DAP(std::vector<unsigned int> modification_sites,
+             unsigned int options = VRNA_SC_MOD_DEFAULT) {
+    modification_sites.push_back(0); /* end marker for C-implementation */
+    return vrna_sc_mod_DAP($self, &modification_sites[0], options);
   }
 
   int
