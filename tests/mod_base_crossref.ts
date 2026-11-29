@@ -122,6 +122,82 @@
   ck_assert(fabs((e_alt - e_ab) - 1.00) < 1e-6);
 }
 
+#test test_shipped_isoguanosine_and_isocytidine_parameters
+{
+  /*
+   *  The isoguanosine and isocytidine parameter files that ship with the
+   *  package refer to each other, so they must be loaded into the same
+   *  model details object and the resulting pair type must be usable.
+   */
+  const char            *dir;
+  char                  file_ig[1024], file_ic[1024];
+  vrna_md_t             md;
+  vrna_sc_mod_param_t   ig, ic;
+  vrna_fold_compound_t  *fc;
+  unsigned int          sites[2], i;
+  char                  structure[9];
+  double                e_ref, e_mod;
+  FILE                  *fp;
+
+  dir = getenv("MISC_DIR");
+  if (dir == NULL)
+    dir = "../misc";
+
+  snprintf(file_ig, sizeof(file_ig), "%s/rna_mod_isoguanosine_parameters.json", dir);
+  snprintf(file_ic, sizeof(file_ic), "%s/rna_mod_isocytidine_parameters.json", dir);
+
+  fp = fopen(file_ig, "r");
+  ck_assert_msg(fp != NULL, "cannot open %s", file_ig);
+  fclose(fp);
+
+  fp = fopen(file_ic, "r");
+  ck_assert_msg(fp != NULL, "cannot open %s", file_ic);
+  fclose(fp);
+
+  vrna_md_set_default(&md);
+  ig  = vrna_sc_mod_read_from_jsonfile(file_ig, &md);
+  ic  = vrna_sc_mod_read_from_jsonfile(file_ic, &md);
+
+  ck_assert_ptr_nonnull(ig);
+  ck_assert_ptr_nonnull(ic);
+  ck_assert_int_eq(md.n_mod_bases, 2);
+  ck_assert_int_eq(md.mod_letters[ig->encoding - 6], 'B');
+  ck_assert_int_eq(md.mod_letters[ic->encoding - 6], 'S');
+  ck_assert_int_eq(ig->nt[ig->encoding], 'B');
+  ck_assert_int_eq(ic->nt[ic->encoding], 'S');
+  /*
+   *  nt_ref keeps the encoding of the unmodified reference base, C = 2, G = 3.
+   *  The iG set was read before the iC file, hence it cannot know the reference
+   *  base of S yet, while the iC set knows both.
+   */
+  ck_assert_int_eq(ic->nt_ref[ic->encoding], 2);
+  ck_assert_int_eq(ic->nt_ref[ig->encoding], 3);
+  ck_assert_int_eq(ig->nt_ref[ic->encoding], 0);
+  ck_assert_int_gt((int)ig->ptypes[ic->encoding][ig->encoding], 0);
+  ck_assert_int_gt((int)ic->ptypes[ig->encoding][ic->encoding], 0);
+
+  for (i = 0; i < 4; i++)
+    structure[i] = '(';
+  for (i = 4; i < 8; i++)
+    structure[i] = ')';
+  structure[8] = '\0';
+
+  fc      = vrna_fold_compound("GCGG&CCGC", &md, VRNA_OPTION_DEFAULT);
+  e_ref   = vrna_eval_structure(fc, structure);
+
+  sites[0]  = 3;
+  sites[1]  = 0;
+  vrna_sc_mod(fc, ig, sites, VRNA_SC_MOD_DEFAULT);
+  sites[0]  = 6;
+  sites[1]  = 0;
+  vrna_sc_mod(fc, ic, sites, VRNA_SC_MOD_DEFAULT);
+  e_mod     = vrna_eval_structure(fc, structure);
+  vrna_fold_compound_free(fc);
+
+  /* the iG:iC stack must contribute a correction of its own */
+  ck_assert(fabs(e_mod - e_ref) > 1e-6);
+}
+
 #main-pre
 {
   srunner_set_tap(sr, "-");
