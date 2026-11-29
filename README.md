@@ -378,6 +378,13 @@ currently includes paraneter sets for
   * [7DA][file_param_7DA]
   * [purine (a.k.a. nebularine)][file_param_purine]
   * [dihydrouridine][file_param_dihydrouridine]
+  * [isoguanosine (iG)][file_param_isoguanosine]
+  * [isocytidine (iC)][file_param_isocytidine]
+
+Note that the isoguanosine and isocytidine parameters refer to each other,
+since these two bases form a base pair of their own. Files that refer to
+modified bases of other files must be loaded into the same model details
+object (@ref vrna_md_t) before folding.
 
 ### Paramers Set Availability
 Energy parameter files are mostly provided for use with our executable
@@ -424,6 +431,8 @@ Ivo Hofacker, Spring 2006
 [file_param_7DA]: https://github.com/ViennaRNA/ViennaRNA/blob/master/misc/rna_mod_7DA_parameters.json
 [file_param_purine]: https://github.com/ViennaRNA/ViennaRNA/blob/master/misc/rna_mod_purine_parameters.json
 [file_param_dihydrouridine]: https://github.com/ViennaRNA/ViennaRNA/blob/master/misc/rna_mod_dihydrouridine_parameters.json
+[file_param_isoguanosine]: https://github.com/ViennaRNA/ViennaRNA/blob/master/misc/rna_mod_isoguanosine_parameters.json
+[file_param_isocytidine]: https://github.com/ViennaRNA/ViennaRNA/blob/master/misc/rna_mod_isocytidine_parameters.json
 [vrna_website]: https://www.tbi.univie.ac.at/RNA
 [vrna_github]: https://github.com/ViennaRNA/ViennaRNA
 [vrna_website_manpages]: https://www.tbi.univie.ac.at/RNA/documentation.html#programs

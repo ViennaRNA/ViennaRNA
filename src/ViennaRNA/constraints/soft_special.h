@@ -330,6 +330,64 @@ vrna_sc_mod_dihydrouridine(vrna_fold_compound_t *fc,
 
 
 /**
+ *  @brief  Add soft constraint callbacks for isoguanosine (iG)
+ *
+ *  This is a convenience wrapper to add support for isoguanosine using the
+ *  soft constraint callback mechanism. Modification sites are provided
+ *  as a list of sequence positions (1-based). Energy parameter corrections
+ *  are derived from @rstinline :cite:t:`doi:10.1073/pnas.1523335113` @endrst.
+ *
+ *  Isoguanosine uses the one-letter code @p B and its only pairing partner is
+ *  isocytidine, which uses the one-letter code @p S. Since the energy
+ *  parameters of the two bases refer to each other, the isocytidine
+ *  parameters should be added as well, e.g. through
+ *  vrna_sc_mod_isocytidine(), to obtain the full set of corrections for
+ *  duplexes that contain the modified base pair.
+ *
+ *  @see  #VRNA_SC_MOD_CHECK_FALLBACK, #VRNA_SC_MOD_CHECK_UNMOD, #VRNA_SC_MOD_SILENT,
+ *        #VRNA_SC_MOD_DEFAULT, vrna_sc_mod_isocytidine()
+ *
+ *  @param  fc                  The fold_compound the corrections should be bound to
+ *  @param  modification_sites  A list of modification site, i.e. positions that contain the modified base (1-based, last element in the list indicated by 0)
+ *  @param  options             A bitvector of options how to handle the input, e.g. #VRNA_SC_MOD_DEFAULT
+ *  @return Number of sequence positions modified base parameters will be used for
+ */
+int
+vrna_sc_mod_isoguanosine(vrna_fold_compound_t  *fc,
+                         const unsigned int    *modification_sites,
+                         unsigned int          options);
+
+
+/**
+ *  @brief  Add soft constraint callbacks for isocytidine (iC)
+ *
+ *  This is a convenience wrapper to add support for isocytidine using the
+ *  soft constraint callback mechanism. Modification sites are provided
+ *  as a list of sequence positions (1-based). Energy parameter corrections
+ *  are derived from @rstinline :cite:t:`doi:10.1073/pnas.1523335113` @endrst.
+ *
+ *  Isocytidine uses the one-letter code @p S and its only pairing partner is
+ *  isoguanosine, which uses the one-letter code @p B. Since the energy
+ *  parameters of the two bases refer to each other, the isoguanosine
+ *  parameters should be added as well, e.g. through
+ *  vrna_sc_mod_isoguanosine(), to obtain the full set of corrections for
+ *  duplexes that contain the modified base pair.
+ *
+ *  @see  #VRNA_SC_MOD_CHECK_FALLBACK, #VRNA_SC_MOD_CHECK_UNMOD, #VRNA_SC_MOD_SILENT,
+ *        #VRNA_SC_MOD_DEFAULT, vrna_sc_mod_isoguanosine()
+ *
+ *  @param  fc                  The fold_compound the corrections should be bound to
+ *  @param  modification_sites  A list of modification site, i.e. positions that contain the modified base (1-based, last element in the list indicated by 0)
+ *  @param  options             A bitvector of options how to handle the input, e.g. #VRNA_SC_MOD_DEFAULT
+ *  @return Number of sequence positions modified base parameters will be used for
+ */
+int
+vrna_sc_mod_isocytidine(vrna_fold_compound_t  *fc,
+                        const unsigned int    *modification_sites,
+                        unsigned int          options);
+
+
+/**
  * @}
  */
 #endif

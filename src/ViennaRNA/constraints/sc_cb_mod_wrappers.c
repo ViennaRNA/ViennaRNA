@@ -80,3 +80,27 @@ vrna_sc_mod_dihydrouridine(vrna_fold_compound_t *fc,
                           modification_sites,
                           options);
 }
+
+PUBLIC int
+vrna_sc_mod_isoguanosine(vrna_fold_compound_t  *fc,
+                         const unsigned int    *modification_sites,
+                         unsigned int          options)
+{
+  return vrna_sc_mod_json(fc,
+                          (const char *)parameter_set_rna_mod_isoguanosine,
+                          modification_sites,
+                          options);
+}
+
+
+PUBLIC int
+vrna_sc_mod_isocytidine(vrna_fold_compound_t  *fc,
+                        const unsigned int    *modification_sites,
+                        unsigned int          options)
+{
+  return vrna_sc_mod_json(fc,
+                          (const char *)parameter_set_rna_mod_isocytidine,
+                          modification_sites,
+                          options);
+}
+

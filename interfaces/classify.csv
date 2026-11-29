@@ -88,6 +88,8 @@ vrna_sc_init,sc_init,vrna_fold_compound_t,fc
 vrna_sc_mod_7DA,sc_mod_7DA,vrna_fold_compound_t,fc
 vrna_sc_mod_dihydrouridine,sc_mod_dihydrouridine,vrna_fold_compound_t,fc
 vrna_sc_mod_inosine,sc_mod_inosine,vrna_fold_compound_t,fc
+vrna_sc_mod_isocytidine,sc_mod_isocytidine,vrna_fold_compound_t,fc
+vrna_sc_mod_isoguanosine,sc_mod_isoguanosine,vrna_fold_compound_t,fc
 vrna_sc_mod_jsonfile,sc_mod_jsonfile,vrna_fold_compound_t,fc
 vrna_sc_mod_json,sc_mod_json,vrna_fold_compound_t,fc
 vrna_sc_mod_m6A,sc_mod_m6A,vrna_fold_compound_t,fc
