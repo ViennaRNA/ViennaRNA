@@ -128,13 +128,13 @@ apply_probing_data(vrna_fold_compound_t *fc,
         p1 = -300.;
         if (parameters) {
           for (size_t i = 0; i < vrna_array_size(parameters); i++)
-            if ((parameters[i].key == 't') ||
-                (parameters[i].key == 'k')) {
+            if (parameters[i].key == 'k') {
               p1 = (float)vrna_convert_temperature(parameters[i].value,
                                                          VRNA_UNIT_K,
                                                          VRNA_UNIT_DEG_C);
               break;
-            } else if (parameters[i].key == 'c') {
+            } else if ((parameters[i].key == 't') ||
+                       (parameters[i].key == 'c')) {
               p1 = parameters[i].value;
               break;
             }

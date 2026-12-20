@@ -298,17 +298,20 @@ vrna_sc_SHAPE_parse_method(const char *method_string,
     case 'E':
       *param_1 = -300.;
 
-      sc_parse_parameters(params, 't', '\0', param_1, NULL);
+      sc_parse_parameters(params, 'k', '\0', param_1, NULL);
 
-      if (*param_1 == -300.)
-        sc_parse_parameters(params, 'k', '\0', param_1, NULL);
-
-      if (*param_1 == -300.)
-        sc_parse_parameters(params, 'c', '\0', param_1, NULL);
-      else
+      if (*param_1 != -300.) {
         *param_1 = (float)vrna_convert_temperature((float)(*param_1),
                                                    VRNA_UNIT_K,
                                                    VRNA_UNIT_DEG_C);
+      } else {
+        /* both, 't' and 'c' denote degree Celsius */
+        sc_parse_parameters(params, 't', '\0', param_1, NULL);
+
+        if (*param_1 == -300.)
+          sc_parse_parameters(params, 'c', '\0', param_1, NULL);
+      }
+
       break;
 
     case 'D':
