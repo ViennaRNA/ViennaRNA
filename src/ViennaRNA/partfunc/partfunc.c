@@ -590,6 +590,8 @@ postprocess_circular(vrna_fold_compound_t *fc)
     qm1[j] = 0.;
 
   for (j = MIN2(turn + 2, VRNA_GQUAD_MIN_BOX_SIZE); j <= n; j++) {
+    qm1[j] = 0.;
+
     /* regular base pairs */
     for (u = j - turn - 1; u >= 1; u--) {
       eval = (hc->up_ml[1] >= (u - 1)) ? (hc->mx[n * j + u] & VRNA_CONSTRAINT_CONTEXT_MB_LOOP) : 0;
