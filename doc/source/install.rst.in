@@ -732,20 +732,16 @@ multi-precision floating-point computations provided by the
 CUDA backend
 ^^^^^^^^^^^^
 
-``RNAfold --cuda`` computes MFE structures for batches of input sequences on an NVIDIA
-GPU. The backend for this is built automatically if ``configure`` finds a usable
-`CUDA toolkit <https://developer.nvidia.com/cuda-toolkit>`_ (``nvcc``), and the
-configuration summary states whether it is. Without a toolkit, the package is built
-as usual and ``--cuda`` only issues a warning. To make a missing or unusable toolkit an
-error, or to never build the backend, use:
+``RNAfold --cuda`` computes MFE structures for input sequences on an NVIDIA
+GPU. The CUDA backend is built automatically if ``configure`` finds a usable
+`CUDA toolkit <https://developer.nvidia.com/cuda-toolkit>`_ (``nvcc``). Without a toolkit, the package is built without the CUDA backend and ``--cuda`` only issues a warning before defaulting to CPU-bound folding. The forceful options will explicitly turn off the CUDA backend or attempt to build it anyways:
 
 .. code:: bash
 
   ./configure --enable-cuda
   ./configure --disable-cuda
 
-A toolkit in an unusual location, and the compute capabilities to generate code for, can
-be specified as well:
+If the NVCC toolkit is in an unusual location, or a specific compute capability is desired, set them with:
 
 .. code:: bash
 
