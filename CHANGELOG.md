@@ -7,6 +7,8 @@ Below, you'll find a list of notable changes for each version of the ViennaRNA P
 
 ### [Unreleased](https://github.com/ViennaRNA/ViennaRNA/compare/v2.8.0...HEAD)
 
+  * Add `--cuda` option to `RNAfold` to compute MFE structures on an NVIDIA GPU, with a CUDA backend that is built if `configure` finds a CUDA toolkit (`./configure --disable-cuda` to turn it off)
+
 
 ### [Version 2.8.0](https://github.com/ViennaRNA/ViennaRNA/compare/v2.7.2...v2.8.0)
 

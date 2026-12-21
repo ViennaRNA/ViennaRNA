@@ -202,6 +202,10 @@ EXECUTABLE_TESTS  = \
                   RNAalifold/partfunc \
                   RNAalifold/special
 
+if VRNA_AM_SWITCH_CUDA
+EXECUTABLE_TESTS += RNAfold/cuda
+endif
+
 endif
 
 TESTS = \
@@ -228,6 +232,8 @@ EXTRA_DIST =  data \
               $(CHECK_CFILES) \
               ${PERL_TESTS} \
               ${PYTHON3_TESTS}
+
+EXTRA_DIST += RNAfold/cuda
 
 clean-local:
 	-rm -rf \

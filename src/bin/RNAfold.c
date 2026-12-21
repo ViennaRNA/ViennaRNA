@@ -108,6 +108,7 @@ struct options {
   double          benchmark_fuzzy;
 
   int             jobs;
+  int             cuda;
   int             tofile;
   char            *output_file;
   int             keep_order;
@@ -126,6 +127,14 @@ struct record_data {
   int             multiline_input;
   struct options  *options;
   int             tty;
+#ifdef VRNA_WITH_CUDA
+  /* a record folded as part of a batch carries its result */
+  int             prefolded;
+  float           prefolded_energy;
+  char            *prefolded_structure;
+  /* the device declined a chunk with this record */
+  int             cuda_declined;
+#endif
 };
 
 
@@ -217,6 +226,11 @@ process_input(FILE            *input_stream,
 
 static void
 process_record(struct record_data *record);
+
+
+#ifdef VRNA_WITH_CUDA
+#include "RNAfold_cuda.inc"
+#endif
 
 
 /*--------------------------------------------------------------------------*/
@@ -444,6 +458,7 @@ init_default_options(struct options *opt)
   opt->benchmark_fuzzy    = 0;
 
   opt->jobs               = 1;
+  opt->cuda               = 0;
   opt->tofile             = 0;
   opt->output_file        = NULL;
   opt->keep_order         = 1;
@@ -576,6 +591,23 @@ main(int  argc,
   /* full filename from FASTA header support */
   if (args_info.filename_full_given)
     opt.filename_full = 1;
+
+#ifdef VRNA_WITH_CUDA
+  if (args_info.cuda_given)
+    opt.cuda = 1;
+
+  if ((args_info.vramBudget_given) &&
+      (!vrna_budget_vram_set(args_info.vramBudget_arg))) {
+    vrna_log_error("--vramBudget=%s: want quarter, half, threequarter, full or a number of MB",
+                   args_info.vramBudget_arg);
+    exit(EXIT_FAILURE);
+  }
+
+#else
+  if (args_info.cuda_given)
+    vrna_log_warning(
+      "This version of RNAfold has been built without CUDA support; defaulting to CPU-only");
+#endif
 
   if (args_info.jobs_given) {
 #if VRNA_WITH_PTHREADS
@@ -888,6 +920,10 @@ process_input(FILE            *input_stream,
 
   unsigned int  read_opt = 0;
 
+#ifdef VRNA_WITH_CUDA
+  gpu_batch_begin(opt, istty_in);
+#endif
+
   /* print user help if we get input from tty */
   if (istty_in && istty_out) {
     if (fold_constrained) {
@@ -954,6 +990,10 @@ process_input(FILE            *input_stream,
     if (opt->output_queue)
       vrna_ostream_request(opt->output_queue, opt->next_record_number++);
 
+#ifdef VRNA_WITH_CUDA
+    /* records the CUDA backend can process are collected and folded in batches */
+    if (gpu_batch_offer(record, opt) != GPU_BATCH_TAKEN)
+#endif
     RUN_IN_PARALLEL(process_record, record);
 
     if ((opt->probing_data) ||
@@ -974,6 +1014,10 @@ process_input(FILE            *input_stream,
     }
   } while (1);
 
+#ifdef VRNA_WITH_CUDA
+  gpu_batch_end(opt);
+#endif
+
   return ret;
 }
 
@@ -989,6 +1033,7 @@ process_record(struct record_data *record)
   struct output_stream  *o_stream;
   size_t                **mod_positions;
   size_t                mod_param_sets;
+  int                   need_vc = 1;
 
   opt = record->options;
 
@@ -1009,15 +1054,20 @@ process_record(struct record_data *record)
   /* convert sequence to uppercase letters only */
   vrna_seq_toupper(rec_sequence);
 
-  vc = vrna_fold_compound(rec_sequence, &(opt->md), VRNA_OPTION_DEFAULT);
+#ifdef VRNA_WITH_CUDA
+  /* a record folded in a batch needs a fold compound only for what follows the MFE */
+  need_vc = (!record->prefolded) || output_needs_compound(opt);
+#endif
 
-  if (!vc) {
+  vc = (need_vc) ? vrna_fold_compound(rec_sequence, &(opt->md), VRNA_OPTION_DEFAULT) : NULL;
+
+  if ((need_vc) && (!vc)) {
     vrna_log_warning("Skipping computations for \"%s\"",
                      (record->id) ? record->id : "identifier unavailable");
     return;
   }
 
-  length = vc->length;
+  length = (vc) ? vc->length : (unsigned int)strlen(rec_sequence);
 
   if ((opt->md.circ) && (vrna_rotational_symmetry(rec_sequence) > 1))
     vrna_log_warning("Input sequence %ld is rotationally symmetric! "
@@ -1086,7 +1136,17 @@ process_record(struct record_data *record)
     vrna_cstr_printf(o_stream->data, "%s\n", record->sequence);
   }
 
+#ifdef VRNA_WITH_CUDA
+  if (record->prefolded) {
+    /* already folded as part of a batch */
+    strncpy(mfe_structure, record->prefolded_structure, strlen(record->sequence) + 1);
+    min_en = (double)record->prefolded_energy;
+  } else {
+    min_en = (double)vrna_mfe(vc, mfe_structure);
+  }
+#else
   min_en = (double)vrna_mfe(vc, mfe_structure);
+#endif
 
   /* check whether the constraint allows for any solution */
   if ((fold_constrained) || (opt->cmds)) {
@@ -1228,7 +1288,7 @@ process_record(struct record_data *record)
     }
   }
 
-  if (length > 2000)
+  if ((vc) && (length > 2000))
     vrna_mx_mfe_free(vc);
 
   if (opt->pf) {
@@ -1382,6 +1442,10 @@ record_end:
   }
 
   free(record->input_filename);
+
+#ifdef VRNA_WITH_CUDA
+  free(record->prefolded_structure);
+#endif
 
   free(record);
 }

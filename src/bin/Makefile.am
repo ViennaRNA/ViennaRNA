@@ -181,6 +181,7 @@ EXTRA_DIST = \
         ${HELPER_FILES}
 
 EXTRA_DIST += \
+        RNAfold_cuda.inc \
         $(top_srcdir)/src/cuda/device.cu \
         $(top_srcdir)/src/cuda/fill_arrays.c \
         $(top_srcdir)/src/cuda/fill_arrays_loop.c \
