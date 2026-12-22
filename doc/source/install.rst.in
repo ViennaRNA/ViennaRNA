@@ -734,7 +734,10 @@ CUDA backend
 
 ``RNAfold --cuda`` computes MFE structures for input sequences on an NVIDIA
 GPU. The CUDA backend is built automatically if ``configure`` finds a usable
-`CUDA toolkit <https://developer.nvidia.com/cuda-toolkit>`_ (``nvcc``). Without a toolkit, the package is built without the CUDA backend and ``--cuda`` only issues a warning before defaulting to CPU-bound folding. The forceful options will explicitly turn off the CUDA backend or attempt to build it anyways:
+`CUDA toolkit <https://developer.nvidia.com/cuda-toolkit>` (``nvcc``).
+Without a toolkit, the package is built without the CUDA backend and ``--cuda``
+issues a warning before defaulting to CPU-bound folding.
+The forceful options will explicitly turn off the CUDA backend or attempt to build it anyways:
 
 .. code:: bash
 
@@ -747,13 +750,11 @@ If the NVCC toolkit is in an unusual location, or a specific compute capability 
 
   ./configure --with-cuda-prefix=/opt/cuda --with-cuda-arch=75,86
 
-By default, code is generated for the GPUs found on the build host, or for all
-compute capabilities the toolkit supports if there is none. The CUDA runtime is linked
-statically where the toolkit provides it, so the resulting programs also start on
-machines without a GPU.
+By default, GPU architecture is auto-detected for GPUs found on the build host. As a fallback
+all compute capabilities the toolkit supports will be used if autodetect fails and no SMS is specified.
 
-The backend has been tested with CUDA toolkit 13.5 and GCC on Linux. Which settings
-``RNAfold --cuda`` computes on the GPU is described in the manual page of ``RNAfold``.
+The backend has been tested with CUDA toolkit 13.5 and GCC on Linux. The settings for
+``RNAfold --cuda`` are described in the manual page of ``RNAfold``.
 
 
 Universal binaries
