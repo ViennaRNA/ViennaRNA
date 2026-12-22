@@ -18,8 +18,6 @@ AC_DEFUN([RNA_ENABLE_CUDA], [
                   [yes])
 
   AC_ARG_VAR([NVCC_HOST_CC], [host compiler for nvcc @<:@default: $CC, or an older gcc that nvcc accepts@:>@])
-  AC_ARG_VAR([CUDA_HOME], [CUDA toolkit installation prefix, as --with-cuda-prefix])
-  AC_ARG_VAR([CUDA_PATH], [CUDA toolkit installation prefix, as --with-cuda-prefix])
 
   AC_ARG_WITH([cuda-prefix],
               [AS_HELP_STRING([--with-cuda-prefix=DIR],
@@ -48,9 +46,8 @@ AC_DEFUN([RNA_ENABLE_CUDA], [
 
     cuda_search_path="$cuda_search_path$PATH"
 
-    for cuda_hint in "$CUDA_HOME" "$CUDA_PATH" "$CUDAToolkit_ROOT" "$CONDA_PREFIX" \
-                     /usr/local/cuda /opt/cuda /usr/lib/cuda; do
-      AS_IF([test "x$cuda_hint" != "x" && test -x "$cuda_hint/bin/nvcc"],
+    for cuda_hint in /usr/local/cuda /opt/cuda /usr/lib/cuda; do
+      AS_IF([test -x "$cuda_hint/bin/nvcc"],
             [cuda_search_path="$cuda_search_path$PATH_SEPARATOR$cuda_hint/bin"])
     done
 
@@ -64,14 +61,9 @@ AC_DEFUN([RNA_ENABLE_CUDA], [
     AC_PATH_PROG([NVCC_BIN], [nvcc], [no], [$cuda_search_path])
 
     AS_IF([test "x$NVCC_BIN" = "xno"],[
-      cuda_report_why="no nvcc found on PATH, in CUDA_HOME/CUDA_PATH, or under /usr/local/cuda*"
-      AS_IF([nvidia-smi -L >/dev/null 2>&1 || test -e /proc/driver/nvidia/version],[
-        AS_IF([test -e /dev/dxg || test -d /usr/lib/wsl/lib],[
-          cuda_report_hint="an NVIDIA GPU is visible (WSL) but no CUDA toolkit is installed: install the toolkit only, not a Linux driver, and re-run ./configure"
-        ],[
-          cuda_report_hint="an NVIDIA GPU is visible but no CUDA toolkit is installed: install one and re-run ./configure"
-        ])
-      ])
+      cuda_report_why="no nvcc found on PATH or under /usr/local/cuda*"
+      AS_IF([nvidia-smi -L >/dev/null 2>&1 || test -e /proc/driver/nvidia/version],
+            [cuda_report_hint="an NVIDIA GPU is visible but no CUDA toolkit is installed: install one and re-run ./configure"])
       enable_cuda=no
     ],[
       cuda_bindir=`AS_DIRNAME(["$NVCC_BIN"])`
