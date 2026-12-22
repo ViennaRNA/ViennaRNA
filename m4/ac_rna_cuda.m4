@@ -159,7 +159,7 @@ _ACEOF
     ## nvcc refuses host compilers newer than it knows: try $CC, then older ones
     AS_IF([test "x$NVCC_HOST_CC" != "x"],
           [cuda_host_candidates="$NVCC_HOST_CC"],
-          [cuda_host_candidates="$cuda_cc_word gcc-14 gcc-13 gcc-12 gcc-11 gcc-10 gcc-9 clang"])
+          [cuda_host_candidates="$cuda_cc_word gcc-16 gcc-15 gcc-14 gcc-13 gcc-12 gcc-11 gcc-10 gcc-9 clang"])
 
     AC_MSG_CHECKING([whether $NVCC_BIN can compile a CUDA translation unit])
 
