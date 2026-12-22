@@ -221,13 +221,14 @@ but if the final link fails try --disable-cuda or a matching host compiler.])])
       AS_IF([test -d "$cuda_root/include"],
             [NVCC_FLAGS="$NVCC_FLAGS -I$cuda_root/include"])
 
-      AC_MSG_CHECKING([whether a CUDA program links with $CUDA_LIBS])
-      AS_IF([$NVCC_BIN -ccbin "$NVCC_HOST_CC" conftest.cu.o -o conftest.cu.exe $CUDA_LIBS >&AS_MESSAGE_LOG_FD 2>&1],
+      ## RNAfold is linked by $CC, so the test links with it too
+      AC_MSG_CHECKING([whether $CC links a CUDA program with $CUDA_LIBS])
+      AS_IF([$CC $CFLAGS $LDFLAGS conftest.cu.o -o conftest.cu.exe $CUDA_LIBS $LIBS >&AS_MESSAGE_LOG_FD 2>&1],
             [AC_MSG_RESULT([yes])
              AC_DEFINE([VRNA_WITH_CUDA], [1],
                        [Build the CUDA backend for MFE prediction])],
             [AC_MSG_RESULT([no])
-             cuda_report_why="compiled a CUDA program but could not link it ($CUDA_LIBS); libcudart was not found"
+             cuda_report_why="compiled a CUDA program but $CC could not link it with $CUDA_LIBS (see config.log)"
              enable_cuda=no])
 
       rm -f conftest.cu.exe
@@ -244,7 +245,7 @@ but if the final link fails try --disable-cuda or a matching host compiler.])])
   $cuda_report_why
 
 Fix the toolkit, point at it with --with-cuda-prefix=DIR, or drop --enable-cuda
-to let configure decide (it will then build a working CPU-only library).
+to let configure decide (it will then build RNAfold without the CUDA backend).
 ==========================
     ])
   ])
