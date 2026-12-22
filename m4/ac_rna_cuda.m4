@@ -110,7 +110,7 @@ AC_DEFUN([RNA_ENABLE_CUDA], [
         ])
 
         AS_IF([test "x$cuda_arch_list" = "x"],[
-          for a in 60 70 75 80 86 89 90 100 120; do
+          for a in 60 70 75 80 86 89 90 100 101 110 120; do
             for s in $cuda_arch_supported; do
               AS_IF([test "x$a" = "x$s"], [cuda_arch_list="$cuda_arch_list $a"])
             done
