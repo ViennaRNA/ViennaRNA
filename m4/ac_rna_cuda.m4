@@ -74,7 +74,7 @@ AC_DEFUN([RNA_ENABLE_CUDA], [
       cuda_report_nvcc="$NVCC_BIN${cuda_version:+ (release $cuda_version)}"
 
       ## compute capabilities: as requested, else those of the local devices,
-      ## else all that this toolkit supports
+      ## else one per GPU generation that this toolkit supports
       cuda_arch_native=no
       AS_IF([test "x$cuda_arch" = "xnative"],
             [cuda_arch_native=yes; cuda_arch=""])
@@ -97,12 +97,7 @@ AC_DEFUN([RNA_ENABLE_CUDA], [
         ])
 
         ## capabilities of the local devices
-        cuda_local_cc=""
-        for cuda_smi in "$cuda_root/bin/nvidia-smi" nvidia-smi; do
-          AS_IF([test "x$cuda_local_cc" = "x"],[
-            cuda_local_cc=`$cuda_smi --query-gpu=compute_cap --format=csv,noheader 2>/dev/null | tr -d ' .' | sort -u | tr '\n' ' '`
-          ])
-        done
+        cuda_local_cc=`nvidia-smi --query-gpu=compute_cap --format=csv,noheader 2>/dev/null | tr -d ' .' | sort -u | tr '\n' ' '`
 
         cuda_arch_list=""
         AS_IF([test "x$cuda_local_cc" != "x"],[
@@ -157,11 +152,11 @@ __global__ void vrna_conftest_kernel(int *p) { *p = 1; }
 int main(void) { int n = 0; (void)cudaGetDeviceCount(&n); return 0; }
 _ACEOF
 
-    ## nvcc refuses host compilers newer than it knows: try $CC, then older ones
     ## the first word of $CC, which may carry options
     set dummy $CC
     cuda_cc_word=$[]2
 
+    ## nvcc refuses host compilers newer than it knows: try $CC, then older ones
     AS_IF([test "x$NVCC_HOST_CC" != "x"],
           [cuda_host_candidates="$NVCC_HOST_CC"],
           [cuda_host_candidates="$cuda_cc_word gcc-14 gcc-13 gcc-12 gcc-11 gcc-10 gcc-9 clang"])
@@ -197,8 +192,7 @@ but if the final link fails try --disable-cuda or a matching host compiler.])])
       NVCC_FLAGS="-O3 -DNDEBUG $NVCC_ARCH_FLAGS"
 
       cuda_libdir=""
-      for d in "$cuda_root/lib64" "$cuda_root/lib" \
-               "$cuda_root/lib64/stubs" "$cuda_root/targets/x86_64-linux/lib"; do
+      for d in "$cuda_root/lib64" "$cuda_root/lib"; do
         AS_IF([test -f "$d/libcudart.so" || test -f "$d/libcudart.a"],
               [cuda_libdir="$d"; break])
       done
