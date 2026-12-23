@@ -85,17 +85,6 @@ AC_DEFUN([RNA_ENABLE_CUDA], [
       ],[
         cuda_arch_supported=`$NVCC_BIN --list-gpu-code 2>/dev/null | sed -e 's/^sm_//' | tr '\n' ' '`
 
-        AS_IF([test "x$cuda_arch_supported" = "x"],[
-          ## nvcc without --list-gpu-code: try each capability
-          echo '__global__ void k(void){}' > conftest_arch.cu
-          cuda_arch_supported=""
-          for a in 50 52 53 60 61 62 70 72 75 80 86 87 89 90 100 120; do
-            AS_IF([$NVCC_BIN -gencode arch=compute_${a},code=sm_${a} -c conftest_arch.cu -o conftest_arch.cu.o >/dev/null 2>&1],
-                  [cuda_arch_supported="$cuda_arch_supported $a"])
-          done
-          rm -f conftest_arch.cu conftest_arch.cu.o
-        ])
-
         ## capabilities of the local devices
         cuda_local_cc=`nvidia-smi --query-gpu=compute_cap --format=csv,noheader 2>/dev/null | tr -d ' .' | sort -u | tr '\n' ' '`
 
@@ -126,7 +115,7 @@ AC_DEFUN([RNA_ENABLE_CUDA], [
         cuda_report_arch="native"
       ],[
         AS_IF([test "x$cuda_arch_list" = "x"],[
-          cuda_report_why="$NVCC_BIN reports no usable compute capabilities"
+          cuda_report_why="$NVCC_BIN reports no usable compute capabilities: set them with --with-cuda-arch"
           enable_cuda=no
         ],[
           NVCC_ARCH_FLAGS=""
