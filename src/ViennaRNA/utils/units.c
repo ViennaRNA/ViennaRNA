@@ -307,28 +307,28 @@ vrna_convert_dcal_to_kcal(int energy)
 PRIVATE INLINE double
 Joule2CalIT(double e)
 {
-  return e * 4.1868;
+  return e / 4.1868;
 }
 
 
 PRIVATE INLINE double
 CalIT2Joule(double e)
 {
-  return e / 4.1868;
+  return e * 4.1868;
 }
 
 
 PRIVATE INLINE double
 Joule2Cal(double e)
 {
-  return e * 4.184;
+  return e / 4.184;
 }
 
 
 PRIVATE INLINE double
 Cal2Joule(double e)
 {
-  return e / 4.184;
+  return e * 4.184;
 }
 
 
@@ -351,14 +351,14 @@ TNT2Joule(double e)
 PRIVATE INLINE double
 ElectronVolt2Joule(double e)
 {
-  return 1.602176565e-19 * e;
+  return 1.602176565e-22 * e;
 }
 
 
 PRIVATE INLINE double
 Joule2ElectronVolt(double e)
 {
-  return 6.24150974e18 * e;
+  return 6.24150974e21 * e;
 }
 
 
