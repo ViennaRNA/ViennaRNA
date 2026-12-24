@@ -18,8 +18,7 @@ struct cuda_param_s {
   int     ninio2;
   int     internal_loop[MAXLOOP+1];
   int     TerminalAU;
-  float   lxc;
-  int     pad1[31];
+  int     pad1[32];
   int     mismatchI[NBPAIRS+1][5][5];
   int     pad2[24];
   int     mismatch1nI[NBPAIRS+1][5][5];
@@ -143,7 +142,6 @@ Energy(const int H, const int s_stride, const int i, const int j, const int q, c
           const int ninio2,
           const int bulge[MAXLOOP+1],
           const int internal_loop[MAXLOOP+1],
-          const float lxc,
           const int mismatchI[NBPAIRS+1][5][5],
           const int mismatch1nI[NBPAIRS+1][5][5],
           const int mismatch23I[NBPAIRS+1][5][5],
@@ -190,7 +188,7 @@ Energy(const int H, const int s_stride, const int i, const int j, const int q, c
               energy += IntLoop_X(u1, ns, nl, type, type_2,
                                   si1, sj1, sp1, sq1,
                                   TerminalAU,ninio2,P->max_ninio,
-                                  P->bulge,P->internal_loop,lxc,
+                                  P->bulge,P->internal_loop,
                                   mismatchI,
                                   mismatch1nI,
                                   mismatch23I,

@@ -109,7 +109,6 @@ init_c(const size_t ijsize) {
 void il_param_fill(cuda_param_t *H, const vrna_param_t *P){
   memcpy(H->stack,        P->stack,        (NBPAIRS+1)*(NBPAIRS+1)*sizeof(int));
   H->ninio2     =         P->ninio[2];
-  H->lxc        =  (float)P->lxc;
   H->TerminalAU =         P->TerminalAU;
   memcpy(H->bulge,        P->bulge,        (MAXLOOP+1)*sizeof(int));
   memcpy(H->internal_loop,P->internal_loop,(MAXLOOP+1)*sizeof(int));
@@ -465,7 +464,7 @@ vrna_cuda_load_c(const int nfiles,
 __global__ void
 int_loop_warp_kernel(const int nfiles, const int i_row, const int length,
                 const int TerminalAU, const int ninio2,
-                const cuda_param_t* __restrict__ P, const float lxc,
+                const cuda_param_t* __restrict__ P,
                 const char* __restrict__ pair_,
                 const unsigned int* __restrict__ S,
                 const unsigned int* __restrict__ hccc,
@@ -516,7 +515,7 @@ int_loop_warp_kernel(const int nfiles, const int i_row, const int length,
       c_ring_reader rr;
       rr.base   = c_ring + row_off_H[H];
       rr.stride = c_ring_stride;
-      int_loop_warp_cell_r(nfiles, i_row, length, TerminalAU, ninio2, P, lxc,
+      int_loop_warp_cell_r(nfiles, i_row, length, TerminalAU, ninio2, P,
                            pair_, S, hccc, rr, row_off_H, hc_off_H,
                            size_off_H, energy_min, H, local, lane, ly_G, ly_rt);
     }
@@ -532,7 +531,7 @@ int_loop_warp_kernel(const int nfiles, const int i_row, const int length,
   c_ring_reader rr;
   rr.base   = c_ring + row_off_H[H];
   rr.stride = c_ring_stride;
-  int_loop_warp_cell_r(nfiles, i_row, length, TerminalAU, ninio2, P, lxc,
+  int_loop_warp_cell_r(nfiles, i_row, length, TerminalAU, ninio2, P,
                        pair_, S, hccc, rr, row_off_H, hc_off_H,
                        size_off_H, energy_min, H, local, lane, ly_G, ly_rt);
 }
@@ -592,7 +591,7 @@ vrna_cuda_int_loop_i(const int nfiles,
     const dim3   grid((unsigned int)nb);
     /* direct loops are enumerated, generic ones come from the carried table */
     int_loop_warp_kernel<<<grid, INT_LOOP_WARP_BLOCK_SIZE, 0, vrna_cuda_stream_cell()>>>(
-        nfiles, i, length, P->TerminalAU, P->ninio[2], d_param, P->lxc,
+        nfiles, i, length, P->TerminalAU, P->ninio[2], d_param,
         d_pair, d_S, d_hccc, d_row_off_H, d_hc_off_H,
         d_size_off_H, d_energy_min2, d_c_ring, g_row_total, il_G,
         (const int*)d_ly_G[i & 1], g_row_total);

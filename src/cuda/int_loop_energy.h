@@ -15,6 +15,8 @@
  *
  *  n1 unpaired bases on the 5' side; ns, nl the smaller and the larger side; si1, sj1 and
  *  sp1, sq1 the mismatches of the closing and of the enclosed pair. max_ninio is MAX_NINIO.
+ *  The callers enumerate loops with at most MAXLOOP unpaired bases, so the length terms
+ *  are read from the tables.
  */
 __device__ inline int
 IntLoop_X(const int n1,
@@ -31,7 +33,6 @@ IntLoop_X(const int n1,
           const int max_ninio,
           const int bulge[MAXLOOP+1],
           const int internal_loop[MAXLOOP+1],
-          const float lxc,
           const int mismatchI[NBPAIRS+1][5][5],
           const int mismatch1nI[NBPAIRS+1][5][5],
           const int mismatch23I[NBPAIRS+1][5][5],
@@ -48,8 +49,7 @@ IntLoop_X(const int n1,
   }
 
   if (ns==0) {                      /* bulge */
-    energy = (nl<=MAXLOOP)? bulge[nl]:
-      (bulge[30]+(int)(lxc*log(nl/30.0f)));
+    energy = bulge[nl];
     if (nl==1) {
       energy += stack[type][type_2];
     }
@@ -74,8 +74,7 @@ IntLoop_X(const int n1,
         return energy;
       }
       else {  /* 1xn loop */
-        energy = (nl+1<=MAXLOOP) ? (internal_loop[nl+1]) :
-                 (internal_loop[30]+(int)(lxc*log((nl+1)/30.0f)));
+        energy = internal_loop[nl+1];
         energy += MIN2(max_ninio, (nl-ns)*ninio2);
         energy += mismatch1nI[type][si1][sj1] + mismatch1nI[type_2][sq1][sp1];
         return energy;
@@ -93,7 +92,7 @@ IntLoop_X(const int n1,
     }
     { /* generic interior loop (no else here!)*/
       u = nl + ns;
-      energy = (u <= MAXLOOP) ? (internal_loop[u]) : (internal_loop[30]+(int)(lxc*log((u)/30.0f)));
+      energy = internal_loop[u];
 
       energy += MIN2(max_ninio, (nl-ns)*ninio2);
 
