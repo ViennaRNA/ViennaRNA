@@ -2060,8 +2060,8 @@ scan_circular(vrna_fold_compound_t  *fc,
     }
 
     if (tmp_en <= threshold) {
-      new_state                 = derive_new_state(1, 2, state, 0, VRNA_MX_FLAG_F5);
-      new_state->partial_energy = 0;
+      new_state                 = copy_state(state);
+      new_state->partial_energy += tmp_en;
       push(env->Stack, new_state);
       env->nopush = false;
     }
