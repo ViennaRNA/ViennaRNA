@@ -323,7 +323,7 @@ command_line(int  argc,
 
   /* set salt concentration */
   if (args_info.salt_given)
-    salt = args_info.salt_arg;
+    vrna_md_defaults_salt(args_info.salt_arg);
 
   /* set energy model */
   if (args_info.energyModel_given)
