@@ -8,12 +8,26 @@
 #define VRNA_CUDA_INTERNAL_H
 
 #include <stddef.h>
+#include <stdio.h>
 
 #include "ViennaRNA/fold_compound.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
+
+/*
+ *  Record a failed CUDA call: the first is reported, the chunk being processed is
+ *  declined, and the device is not used again by this process
+ */
+void
+vrna_cuda_fail(const char *where,
+               const char *error);
+
+
+int
+vrna_cuda_failed(void);
+
 
 void
 vrna_cuda_init_fML(const int nfiles,const int length,
@@ -127,7 +141,10 @@ vrna_cuda_int_loop_i(const int nfiles,
 #define VRNA_CUDA_CHUNK_CELLS 753000000ull
 #define VRNA_CUDA_VRAM_MARGIN 0.85
 
-/* returns 0, with nothing changed, if the device memory of the chunk cannot be allocated */
+/*
+ * returns 0 if the device memory of the chunk cannot be allocated or a CUDA call fails;
+ * the fold compounds then hold matrices for the host recursions
+ */
 int
 vrna_cuda_chunk_mfe(const int nfiles,
         vrna_fold_compound_t** VC,
@@ -237,18 +254,16 @@ vrna_cuda_fml_scan_i(const int nfiles, const int i, const int turn,
 #endif
 
 #ifdef __CUDACC__
-/* end the program with a message unless a CUDA call succeeded */
+/* record a failed CUDA call, see vrna_cuda_fail() */
 #define gpuErrchk(ans) { gpuAssert((ans), __FILE__, __LINE__); }
 inline void
 gpuAssert(cudaError_t code, const char *file, const int line)
 {
   if (code != cudaSuccess) {
-    vrna_log_error("CUDA error: %s (code %d) %s %d",
-                   cudaGetErrorString(code),
-                   code,
-                   file,
-                   line);
-    exit(EXIT_FAILURE);
+    char where[256];
+
+    snprintf(where, sizeof(where), "%s:%d", file, line);
+    vrna_cuda_fail(where, cudaGetErrorString(code));
   }
 }
 

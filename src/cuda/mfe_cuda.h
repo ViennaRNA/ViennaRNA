@@ -16,10 +16,10 @@ unsigned int  vrna_cuda_devices(void);
  *  equal those of vrna_mfe(). Returns non-zero if the entire batch has been processed.
  *  Returns 0, with structures and energies untouched, if there is no usable device,
  *  one of the fold compounds is not supported, their energy parameters or model
- *  details differ, or the device does not have the memory the batch needs; the caller
- *  then has to use vrna_mfe(). The device memory of a chunk of the batch is allocated
- *  at once, before anything is computed. An error of the device after that is
- *  reported through vrna_log_error() and ends the program.
+ *  details differ, the device does not have the memory the batch needs, or a CUDA call
+ *  fails; the caller then has to use vrna_mfe(). If a CUDA call fails after part of the
+ *  batch is done, the rest is processed with vrna_mfe(). After a failed CUDA call the
+ *  device is not used again by the process.
  *
  *  The function is not reentrant: the device state of a batch is global, so one thread
  *  at a time may call it.

@@ -23,6 +23,8 @@ extern "C" {
 #include "ViennaRNA/params/basic.h"
 #include "ViennaRNA/fold_compound.h"
 
+#include "cuda_internal.h"
+
 /* non-zero when routine diagnostics are suppressed; errors still print */
 
 
@@ -87,16 +89,10 @@ static cudaEvent_t  g_ev_scan[2]  = { NULL, NULL };
 static cudaEvent_t  g_ev_hp       = NULL;   /* hp_mb_3p(i) finished */
 static cudaEvent_t  g_ev_cell     = NULL;   /* the cell chain reached a join */
 
-/* end the program unless an event could be created */
 static void
 streams_event(cudaEvent_t *ev)
 {
-  const cudaError_t rc = cudaEventCreateWithFlags(ev, cudaEventDisableTiming);
-
-  if (rc != cudaSuccess) {
-    vrna_log_error("CUDA event creation failed: %s", cudaGetErrorString(rc));
-    exit(EXIT_FAILURE);
-  }
+  gpuErrchk(cudaEventCreateWithFlags(ev, cudaEventDisableTiming));
 }
 
 extern "C" void
@@ -237,11 +233,8 @@ vrna_cuda_streams_sync(void)
   if ((rc == cudaSuccess) && g_stream_hp) rc = cudaStreamSynchronize(g_stream_hp);
   if ((rc == cudaSuccess) && g_stream_md) rc = cudaStreamSynchronize(g_stream_md);
 
-  if (rc != cudaSuccess) {
-    vrna_log_error("stream sync failed: %s",
-                   cudaGetErrorString(rc));
-    cudaGetLastError();
-  }
+  if (rc != cudaSuccess)
+    vrna_cuda_fail("stream sync", cudaGetErrorString(rc));
 }
 
 /*
@@ -260,14 +253,8 @@ static int    g_arena_counting  = 0;
 extern "C" void
 vrna_cuda_arena_free(void)
 {
-  if (g_arena) {
-    cudaError_t rc = cudaFree(g_arena);
-
-    if (rc != cudaSuccess) {
-      vrna_log_error("device memory: free failed: %s", cudaGetErrorString(rc));
-      exit(EXIT_FAILURE);
-    }
-  }
+  if (g_arena)
+    gpuErrchk(cudaFree(g_arena));
 
   g_arena           = NULL;
   g_arena_size      = g_arena_used = 0;
@@ -326,8 +313,9 @@ vrna_cuda_arena_alloc(void **pp, size_t bytes)
   }
 
   if ((!g_arena) || (g_arena_used + n > g_arena_size)) {
-    vrna_log_error("device memory: a request of %zu bytes was not counted", bytes);
-    exit(EXIT_FAILURE);
+    vrna_cuda_fail("device memory", "a request was not counted");
+    *pp = NULL;
+    return;
   }
 
   *pp           = g_arena + g_arena_used;
@@ -368,12 +356,8 @@ rt_pinned_free(void *p, const int pinned)
 static void
 rt_check(const cudaError_t rc, const char *what)
 {
-  if (rc != cudaSuccess) {
-    vrna_log_error("row tables: %s failed: %s",
-                   what,
-                   cudaGetErrorString(rc));
-    exit(EXIT_FAILURE);
-  }
+  if (rc != cudaSuccess)
+    vrna_cuda_fail(what, cudaGetErrorString(rc));
 }
 
 /*
@@ -432,46 +416,41 @@ vrna_cuda_rowtab_begin(const int nfiles, const int iters)
   memset(g_rt_size_h, 0, ob);
   memset(g_rt_side_h, 0, ob);
 
-  if ((!g_rt_size_d) || (!g_rt_side_d)) {
-    vrna_log_error("row tables: no device memory was reserved");
-    exit(EXIT_FAILURE);
-  }
+  if ((!g_rt_size_d) || (!g_rt_side_d))
+    vrna_cuda_fail("row tables", "no device memory was reserved");
 
   g_rt_nfiles = nfiles;
   g_rt_iters  = (int)rows - 1;
 }
 
-static void
-rowtab_check(const int i)
+/* row i, or row 0 after recording a row outside the tables */
+static int
+rowtab_row(const int i)
 {
-  if ((i < 0) || (i > g_rt_iters) || (!g_rt_size_h)) {
-    vrna_log_error("row tables: row %d outside 0..%d",
-                   i,
-                   g_rt_iters);
-    exit(EXIT_FAILURE);
+  if ((i < 0) || (i > g_rt_iters)) {
+    vrna_cuda_fail("row tables", "row outside the tables");
+    return 0;
   }
+
+  return i;
 }
 
 extern "C" size_t *vrna_cuda_rowtab_size_host(const int i)
 {
-  rowtab_check(i);
-  return g_rt_size_h + (size_t)i * RT_STRIDE(g_rt_nfiles);
+  return g_rt_size_h + (size_t)rowtab_row(i) * RT_STRIDE(g_rt_nfiles);
 }
 extern "C" size_t *vrna_cuda_rowtab_side_host(const int i)
 {
-  rowtab_check(i);
-  return g_rt_side_h + (size_t)i * RT_STRIDE(g_rt_nfiles);
+  return g_rt_side_h + (size_t)rowtab_row(i) * RT_STRIDE(g_rt_nfiles);
 }
 
 extern "C" const size_t *vrna_cuda_rowtab_size(const int i)
 {
-  rowtab_check(i);
-  return g_rt_size_d + (size_t)i * RT_STRIDE(g_rt_nfiles);
+  return g_rt_size_d + (size_t)rowtab_row(i) * RT_STRIDE(g_rt_nfiles);
 }
 extern "C" const size_t *vrna_cuda_rowtab_side(const int i)
 {
-  rowtab_check(i);
-  return g_rt_side_d + (size_t)i * RT_STRIDE(g_rt_nfiles);
+  return g_rt_side_d + (size_t)rowtab_row(i) * RT_STRIDE(g_rt_nfiles);
 }
 
 static void
@@ -493,7 +472,6 @@ vrna_cuda_rowtab_upload_all(void)
 {
   const size_t rows = (size_t)(g_rt_iters + 1);
 
-  rowtab_check(0);
   rowtab_copy(0, rows * RT_STRIDE(g_rt_nfiles));
   rt_check(cudaStreamSynchronize(0), "upload: setup drain");
 }

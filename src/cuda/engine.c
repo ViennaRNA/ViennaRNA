@@ -14,6 +14,7 @@
 #include <stddef.h>
 #include <stdlib.h>
 #include <string.h>
+#include <pthread.h>
 
 #include "ViennaRNA/utils/basic.h"
 #include "ViennaRNA/utils/log.h"
@@ -54,10 +55,47 @@ cuda_process_ok(void)
 }
 
 
+/*
+ *  A failed CUDA call can leave the device in a state that no later call recovers
+ *  from, so after the first one the device is not used again
+ */
+static pthread_mutex_t  cuda_failed_mutex = PTHREAD_MUTEX_INITIALIZER;
+static int              cuda_failed       = 0;
+
+
+PUBLIC void
+vrna_cuda_fail(const char *where,
+               const char *error)
+{
+  int first;
+
+  pthread_mutex_lock(&cuda_failed_mutex);
+  first       = !cuda_failed;
+  cuda_failed = 1;
+  pthread_mutex_unlock(&cuda_failed_mutex);
+
+  if (first)
+    vrna_log_warning("CUDA error (%s): %s; defaulting to CPU-only", where, error);
+}
+
+
+PUBLIC int
+vrna_cuda_failed(void)
+{
+  int failed;
+
+  pthread_mutex_lock(&cuda_failed_mutex);
+  failed = cuda_failed;
+  pthread_mutex_unlock(&cuda_failed_mutex);
+
+  return failed;
+}
+
+
 PUBLIC unsigned int
 vrna_cuda_devices(void)
 {
-  if (!cuda_process_ok())
+  if ((!cuda_process_ok()) || (vrna_cuda_failed()))
     return 0;
 
   return vrna_cuda_device_count();
@@ -311,19 +349,13 @@ vrna_mfe_cuda(vrna_fold_compound_t  **fcs,
 
       if (!vrna_cuda_chunk_mfe((int)(end - start), fcs + start, structures + start,
                              energies + start)) {
-        /* the device memory of the chunk could not be allocated */
-        static int warned = 0;
-
-        if (!warned) {
-          warned = 1;
-          vrna_log_warning("not enough free device memory for %zu sequences; "
-                           "the device does not process them",
-                           end - start);
-        }
-
         /* decline unless part of the batch is done; then this chunk is folded here */
-        if (!written)
+        if (!written) {
+          vrna_cuda_md_teardown();
+          vrna_cuda_int_loop_teardown();
+          vrna_cuda_hp_mb_teardown();
           return 0;
+        }
 
         for (i = start; i < end; i++)
           energies[i] = vrna_mfe(fcs[i], structures[i]);

@@ -155,6 +155,10 @@ gpu_usable_bytes(const int budgeted)
   const double  margin  = VRNA_CUDA_VRAM_MARGIN;
   size_t        free_b  = 0, total_b = 0, usable;
 
+  /* after a failed CUDA call nothing fits, and every record is left to the host */
+  if (vrna_cuda_failed())
+    return 0;
+
   gpuErrchk(cudaMemGetInfo(&free_b, &total_b));
 
   if (!g_vram_launched)

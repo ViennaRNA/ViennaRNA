@@ -28,6 +28,10 @@
   vrna_cuda_rowtab_upload_all();
 
   for (i = sweep_iters; i >= 1; i--) {
+    /* the rest of the sweep is skipped after a failed CUDA call */
+    if (vrna_cuda_failed())
+      break;
+
     const size_t* size_off_H = vrna_cuda_rowtab_size_host(i);
     const size_t* side_off_H = vrna_cuda_rowtab_side_host(i);
 

@@ -276,6 +276,13 @@ backtrack_finish_slot(backtrack_pool_args_t *a, const int idx, bt_scratch_t *sc)
   vrna_fold_compound_t *vc  = (vrna_fold_compound_t *) a->VC[idx];
   const size_t          len = (size_t)vc->length;
 
+  /* after a failed CUDA call the fetched matrices are not used, see vrna_cuda_chunk_mfe() */
+  if (vrna_cuda_failed()) {
+    vc->matrices->c   = NULL;
+    vc->matrices->fML = NULL;
+    return;
+  }
+
   /*
    * fM1 is not computed by the sweep, since the MFE recursion does not read it.
    * With uniq_ML it is rebuilt here from c in the loop order of mfe.c, for
@@ -397,6 +404,19 @@ backtrack_all(const int nfiles, vrna_fold_compound_t **VC,
   }
 }
 
+/* after a failed CUDA call: the c and fML matrices the host recursions fill */
+PRIVATE void
+restore_host_matrices(const int nfiles, vrna_fold_compound_t **VC) {
+  for(int i = 0; i < nfiles; i++) {
+    vrna_mx_mfe_t *mx    = VC[i]->matrices;
+    const size_t  len    = (size_t)VC[i]->length;
+    const size_t  cells  = (len + 1)*(len + 2)/2;
+
+    if(!mx->c)   mx->c   = (int *) vrna_alloc(sizeof(int) * cells);
+    if(!mx->fML) mx->fML = (int *) vrna_alloc(sizeof(int) * cells);
+  }
+}
+
 /*
  * set the device up for a chunk; called twice, see DEVICE_ALLOC() in cuda_internal.h. Every
  * request for device memory of the chunk is made in here.
@@ -446,7 +466,16 @@ vrna_cuda_chunk_mfe(const int nfiles,
    */
   vrna_cuda_arena_count();
   chunk_setup(nfiles, VC, turn, length, tri_off_H, row_off_H);
-  if(!vrna_cuda_arena_commit()) {
+  if((vrna_cuda_failed()) || (!vrna_cuda_arena_commit())) {
+    static int warned = 0;
+
+    if((!warned) && (!vrna_cuda_failed())) {
+      warned = 1;
+      vrna_log_warning("not enough free device memory for %d sequences; "
+                       "the device does not process them",
+                       nfiles);
+    }
+
     free(row_off_H); free(tri_off_H); free(energy);
     return 0;
   }
@@ -454,8 +483,9 @@ vrna_cuda_chunk_mfe(const int nfiles,
   /* the exterior loop and the backtracking on the host need prepared fold compounds */
   for(int i=0;i<nfiles;i++) {
     if(!vrna_fold_compound_prepare(VC[i], VRNA_OPTION_MFE)){
-      vrna_log_error("failed to prepare a fold compound");
-      exit(EXIT_FAILURE);
+      /* left to the host path, which reports it */
+      free(row_off_H); free(tri_off_H); free(energy);
+      return 0;
     }
     /* call user-defined recursion status callback function */
     if(VC[i]->stat_cb){ VC[i]->stat_cb(VC[i], VRNA_STATUS_MFE_PRE, VC[i]->auxdata);}
@@ -477,8 +507,17 @@ vrna_cuda_chunk_mfe(const int nfiles,
 
   chunk_fill_arrays(nfiles, VC, energy, row_off_H, tri_off_H);
   vrna_cuda_vram_launched();
-  backtrack_all(nfiles, VC, Structure, energy, EN, tri_off_H);
+  if(!vrna_cuda_failed())
+    backtrack_all(nfiles, VC, Structure, energy, EN, tri_off_H);
+
   free(row_off_H); free(tri_off_H); free(energy);
+
+  /* a CUDA call failed during the sweep or the fetch: the chunk is declined */
+  if(vrna_cuda_failed()) {
+    restore_host_matrices(nfiles, VC);
+    return 0;
+  }
+
   return 1;
 }
 

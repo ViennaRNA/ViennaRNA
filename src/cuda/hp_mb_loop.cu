@@ -340,8 +340,8 @@ vrna_cuda_hp_mb_setup(const int nfiles, vrna_fold_compound_t **VC, const int tur
     const int    bs  = 256;
     const size_t nbl = (w_hi - w_lo + bs - 1)/bs;
     if(nbl > 2147483647u) {
-      vrna_log_error("hard constraint masks: %zu blocks exceed the grid of a kernel", nbl);
-      exit(EXIT_FAILURE);
+      vrna_cuda_fail("hard constraint masks", "the grid of a kernel is exceeded");
+      return;
     }
     pack_hc_kernel<<<(int)nbl,bs>>>(nfiles, turn_, d_span_H,
                                     md_->noGU, md_->noGUclosure,

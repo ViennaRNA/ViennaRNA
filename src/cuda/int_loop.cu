@@ -585,8 +585,8 @@ vrna_cuda_int_loop_i(const int nfiles,
     const int    il_G = int_loop_cpw_for(flat_nblocks);
     const size_t nb   = (flat_nblocks + (size_t)il_G - 1)/(size_t)il_G;
     if(nb > 2147483647u) {
-      vrna_log_error("interior loops: %zu blocks exceed the grid of a kernel", nb);
-      exit(EXIT_FAILURE);
+      vrna_cuda_fail("interior loops", "the grid of a kernel is exceeded");
+      return;
     }
     const dim3   grid((unsigned int)nb);
     /* direct loops are enumerated, generic ones come from the carried table */
