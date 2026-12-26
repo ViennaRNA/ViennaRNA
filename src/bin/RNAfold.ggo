@@ -104,6 +104,30 @@ off
 dependon="jobs"
 hidden
 
+option  "cuda"  -
+"Fold batches of sequences on an NVIDIA GPU.\n"
+details="In a build with the CUDA backend, RNAfold collects the input sequences into chunks that\
+ fit into the free memory of the GPU and computes their MFE structures there; everything else, such\
+ as the partition function, is computed on the CPU as before, and the output is identical to that\
+ of a run without this option. The GPU is not used with -g, -c, -d1, -d3, --energyModel, --noLP,\
+ --salt, -C, --commands, --motif, --shape, --sp-data or --modifications; such runs are folded on\
+ the CPU. Without a usable device, or without the CUDA backend, RNAfold says so once and folds on\
+ the CPU.\n\n"
+flag
+off
+
+option  "vramBudget"  -
+"Limit the GPU memory this run may use.\n"
+details="Either a number of megabytes or a share of the GPU memory: quarter, half, threequarter\
+ or full (the default). A chunk of sequences goes to the GPU if the memory it needs, computed\
+ from the sequence lengths, fits into the free GPU memory, less a safety margin, and into the\
+ budget, less what this run already holds; the budget never counts memory of other programs. A single sequence over the budget is folded on\
+ the GPU alone, with a warning, if it fits into the free memory, and on the CPU otherwise.\n\n"
+string
+typestr="SIZE"
+optional
+dependon="cuda"
+
 option  "noconv"  -
 "Do not automatically substitute nucleotide \"T\" with \"U\".\n\n"
 flag

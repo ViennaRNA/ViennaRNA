@@ -1,0 +1,125 @@
+#!/bin/sh
+#
+# Testing RNAfold --cuda
+#
+# The option must never change the output. Where the build has the CUDA backend
+# and a device is present, the tests also require that the device was used
+# (or not used, for options the backend refuses).
+
+echo 1..23 # Number of tests to be executed.
+
+RETURN=0
+gpu_only=
+
+failed () {
+    RETURN=1
+    echo "not ok - $1"
+}
+
+passed () {
+    echo "ok - $1"
+}
+
+skipped () {
+    echo "ok - $1 # SKIP $2"
+}
+
+# sequences <number> <blocks of 60 random nt, each followed by a special hairpin>, as DNA
+sequences () {
+  awk -v N=$1 -v K=$2 'BEGIN {
+    srand(20261004)
+    split("CTTCGG CTACGG CCGAGG CTTTGG CAACGG CCAAGG", tetra, " ")
+    for (r = 0; r < N; r++) {
+      s = ""
+      for (k = 0; k < K; k++) {
+        for (i = 0; i < 60; i++) s = s substr("ACGT", int(rand() * 4) + 1, 1)
+        if (k % 6 < 4)       s = s "GAGGAC" tetra[(r + k) % 6 + 1] "GTCCTC"
+        else if (k % 6 == 4) s = s "GCGGC" "CAACG" "GCCGC"
+        else                 s = s "GGACG" "ACAGTACT" "CGTCC"
+      }
+      printf(">seq_%02d\n%s\n", r, s)
+    }
+  }'
+}
+
+# 8 sequences of about 150 nt, and 4 of about 230 nt
+sequences 8 2 > rnafold_cuda.fa
+sequences 4 3 > rnafold_cuda_long.fa
+
+awk '/^>/ { print; next } { print tolower($0) }' rnafold_cuda.fa > rnafold_cuda_lower.fa
+
+# sequences of 1 to 40 nt
+awk 'BEGIN {
+  srand(20261004)
+  for (L = 1; L <= 40; L++) {
+    s = ""
+    for (i = 0; i < L; i++) s = s substr("ACGU", int(rand() * 4) + 1, 1)
+    printf(">len_%02d\n%s\n", L, s)
+  }
+}' > rnafold_cuda_short.fa
+
+# is the device used at all in this build and on this machine?
+RNAfold --cuda --verbose --noPS < rnafold_cuda.fa > /dev/null 2> rnafold_cuda.err
+if grep -q "sweep shape" rnafold_cuda.err ; then device=yes ; else device=no ; fi
+
+# compare <device|host> <test name> <input file> <options...>; ${gpu_only} is given to the --cuda run only
+compare () {
+  expect=$1
+  testname=$2
+  input=$3
+  shift 3
+  RNAfold --noPS "$@" < $input > rnafold_cuda.cpu 2> /dev/null
+  RNAfold --cuda --verbose --noPS ${gpu_only} "$@" < $input > rnafold_cuda.gpu 2> rnafold_cuda.err
+  if grep -q "sweep shape" rnafold_cuda.err ; then used=device ; else used=host ; fi
+  diff=$(${DIFF} -ru rnafold_cuda.cpu rnafold_cuda.gpu)
+  if [ "x${diff}" != "x" ] ; then
+    failed "$testname"
+    echo "$diff"
+  elif [ $device = no ] ; then
+    skipped "$testname" "no CUDA backend or device, compared the CPU output"
+  elif [ $used != $expect ] ; then
+    failed "$testname (expected the $expect, used the $used)"
+  else
+    passed "$testname"
+  fi
+}
+
+compare device "MFE prediction"                         rnafold_cuda.fa
+compare device "MFE prediction (--noconv)"              rnafold_cuda.fa --noconv
+compare device "MFE prediction (lower case input)"      rnafold_cuda_lower.fa
+compare device "MFE prediction (1 to 40 nt)"            rnafold_cuda_short.fa
+compare device "MFE prediction (-d0)"                   rnafold_cuda.fa -d0
+compare device "MFE prediction (-T 25)"                 rnafold_cuda.fa -T 25
+compare device "MFE prediction (-P rna_turner1999.par)" rnafold_cuda.fa -P ${MISC_DIR}/rna_turner1999.par
+compare device "MFE prediction (-P dna_mathews2004.par)" rnafold_cuda.fa -P ${MISC_DIR}/dna_mathews2004.par
+compare device "MFE prediction (--nsp=-GA)"             rnafold_cuda.fa --nsp=-GA
+compare device "MFE prediction (--noGU)"                rnafold_cuda.fa --noGU
+compare device "MFE prediction (--noClosingGU)"         rnafold_cuda.fa --noClosingGU
+compare device "MFE prediction (--noTetra)"             rnafold_cuda.fa --noTetra
+compare device "MFE prediction (--maxBPspan=100)"       rnafold_cuda.fa --maxBPspan=100
+compare device "MFE prediction (-p --noDP)"             rnafold_cuda.fa -p --noDP
+compare device "MFE prediction (-p --noDP --betaScale=1.3)" rnafold_cuda.fa -p --noDP --betaScale=1.3
+compare device "MFE prediction (several options)"       rnafold_cuda.fa -T 25 -d0 --noTetra --maxBPspan=60
+compare device "MFE prediction (-j4)"                   rnafold_cuda.fa -j4
+compare host   "MFE prediction (-g, not accelerated)"   rnafold_cuda.fa -g
+compare host   "MFE prediction (-c, not accelerated)"   rnafold_cuda.fa -c
+compare host   "MFE prediction (--salt=0.5, not accelerated)" rnafold_cuda.fa --salt=0.5
+compare host   "MFE prediction (--noLP, not accelerated)" rnafold_cuda.fa --noLP
+
+# a device memory budget below what one sequence takes: each sequence is its own chunk
+gpu_only="--vramBudget=1"
+compare device "MFE prediction (--vramBudget=1)"        rnafold_cuda_long.fa
+gpu_only=
+chunks=$(grep -c "sweep shape" rnafold_cuda.err)
+if [ $device = no ] ; then
+  skipped "--vramBudget limits the chunks" "no CUDA backend or device"
+elif [ $chunks -gt 1 ] ; then
+  passed "--vramBudget limits the chunks"
+else
+  failed "--vramBudget limits the chunks (one chunk)"
+fi
+
+# clean up
+rm -f rnafold_cuda.fa rnafold_cuda_long.fa rnafold_cuda_lower.fa rnafold_cuda_short.fa rnafold_cuda.cpu rnafold_cuda.gpu rnafold_cuda.err
+
+exit ${RETURN}

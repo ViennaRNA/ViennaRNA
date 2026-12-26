@@ -729,6 +729,37 @@ multi-precision floating-point computations provided by the
   ./configure --disable-mpfr
 
 
+CUDA backend
+^^^^^^^^^^^^
+
+``RNAfold --cuda`` computes MFE structures for input sequences on an NVIDIA
+GPU. The CUDA backend is built automatically if ``configure`` finds a usable
+`CUDA toolkit <https://developer.nvidia.com/cuda-toolkit>`_ (``nvcc``).
+Without a toolkit, the package is built without the CUDA backend and ``--cuda``
+issues a warning before defaulting to CPU-bound folding.
+The forceful options will explicitly turn off the CUDA backend or attempt to build it anyway:
+
+.. code:: bash
+
+  ./configure --enable-cuda
+  ./configure --disable-cuda
+
+If the CUDA toolkit is in an unusual location, or a specific compute capability is desired, set them with:
+
+.. code:: bash
+
+  ./configure --with-cuda-prefix=/opt/cuda --with-cuda-arch=75,86
+
+By default, GPU architecture is auto-detected for GPUs found on the build host. As a fallback,
+if autodetect fails and no compute capabilities are specified, code is generated for one
+compute capability of each GPU generation the toolkit supports. The CUDA runtime is linked
+statically where the toolkit provides it, so the resulting programs also start on machines
+without a GPU.
+
+The backend has been tested with CUDA toolkit 13.5 and GCC on Linux. The settings for
+``RNAfold --cuda`` are described in the manual page of ``RNAfold``.
+
+
 Universal binaries
 ^^^^^^^^^^^^^^^^^^
 

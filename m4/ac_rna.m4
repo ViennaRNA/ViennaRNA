@@ -58,6 +58,7 @@ RNA_ENABLE_STATIC_BIN
 RNA_ENABLE_SIMD
 RNA_ENABLE_VECTORIZE
 RNA_ENABLE_MPFR
+RNA_ENABLE_CUDA
 RNA_ENABLE_NAVIEW
 RNA_ENABLE_DEBUG_RNALIB
 
@@ -223,6 +224,7 @@ m4_map_args([ AC_RNA_COLOR_RESULT_PACKAGE],
             [check])
 
 m4_map_args([ AC_RNA_COLOR_RESULT_FEATURE],
+            [cuda],
             [mpfr],
             [NRhash],
             [c11],
@@ -286,6 +288,7 @@ Extra Libraries
   * Support Vector Machine    : ${result_svm}
   * GNU Scientific Library    : ${result_gsl}
   * GNU MPFR                  : ${result_mpfr}
+  * CUDA backend              : ${result_cuda} ${cuda_failed}
 
 Features
 --------

@@ -173,6 +173,15 @@ LIBRARY_TESTS = energy_evaluation \
                 neighbor \
                 hash_table
 
+CHECKMK_FILES += mfe_cuda.ts
+CHECK_CFILES += mfe_cuda.c
+
+if VRNA_AM_SWITCH_CUDA
+LIBRARY_TESTS += mfe_cuda
+mfe_cuda_CPPFLAGS = $(AM_CPPFLAGS) -I$(top_srcdir)/src/cuda
+mfe_cuda_LDADD = $(top_builddir)/src/bin/libmfe_cuda.la $(LDADD) $(CUDA_LIBS)
+endif
+
 check_PROGRAMS = ${LIBRARY_TESTS}
 
 endif
@@ -192,6 +201,10 @@ EXECUTABLE_TESTS  = \
                   RNAalifold/general \
                   RNAalifold/partfunc \
                   RNAalifold/special
+
+if VRNA_AM_SWITCH_CUDA
+EXECUTABLE_TESTS += RNAfold/cuda
+endif
 
 endif
 
@@ -219,6 +232,8 @@ EXTRA_DIST =  data \
               $(CHECK_CFILES) \
               ${PERL_TESTS} \
               ${PYTHON3_TESTS}
+
+EXTRA_DIST += RNAfold/cuda
 
 clean-local:
 	-rm -rf \
