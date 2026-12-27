@@ -345,7 +345,7 @@ main(int  argc,
   
   /* Salt duplex init */
   if (args_info.saltInit_given)
-    opt.md.saltDPXInit = args_info.saltInit_arg;
+    opt.md.saltDPXInit = (int)(args_info.saltInit_arg * 100);
 
   /* partition function settings */
   if (args_info.partfunc_given) {
