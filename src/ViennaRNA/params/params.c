@@ -723,7 +723,7 @@ get_scaled_exp_params(vrna_md_t *md,
       pf->expSaltLoop[i]   = 1.;
     }
 
-    for (i = 31; i <= MAXLOOP; i++) {
+    for (i = 31; i <= MAXLOOP + 1; i++) {
       pf->SaltLoopDbl[i] = 0.;
       pf->expSaltLoop[i] = 1.;
     }
@@ -734,7 +734,7 @@ get_scaled_exp_params(vrna_md_t *md,
       pf->expSaltLoop[i]   = exp(-saltLoop * 10. / kT);
     }
 
-    for (i = 31; i <= MAXLOOP; i++) {
+    for (i = 31; i <= MAXLOOP + 1; i++) {
       pf->SaltLoopDbl[i] = vrna_salt_loop(i, salt, saltT, md->backbone_length);
       int saltLoop = (int) (pf->SaltLoopDbl[i] + 0.5 - (pf->SaltLoopDbl[i]<0));
       pf->expSaltLoop[i] = exp(-saltLoop * 10. / kT);
@@ -961,7 +961,7 @@ get_exp_params_ali(vrna_md_t    *md,
       pf->SaltLoopDbl[i]  = 0.;
       pf->expSaltLoop[i]  = 1.;
     }
-    for (i = 31; i <= MAXLOOP; i++) {
+    for (i = 31; i <= MAXLOOP + 1; i++) {
       pf->SaltLoopDbl[i] = 0.;
       pf->expSaltLoop[i] = 1.;
     }
@@ -972,7 +972,7 @@ get_exp_params_ali(vrna_md_t    *md,
       pf->expSaltLoop[i]   = exp(-saltLoop * 10. / kTn);
     }
 
-    for (i = 31; i <= MAXLOOP; i++) {
+    for (i = 31; i <= MAXLOOP + 1; i++) {
       pf->SaltLoopDbl[i] = vrna_salt_loop(i, salt, saltT, md->backbone_length);
       int saltLoop = (int) (pf->SaltLoopDbl[i] + 0.5 - (pf->SaltLoopDbl[i]<0));
       pf->expSaltLoop[i] = exp(-saltLoop * 10. / kTn);
