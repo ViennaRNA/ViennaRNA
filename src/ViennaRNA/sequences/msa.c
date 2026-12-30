@@ -75,7 +75,7 @@ vrna_aln_mpi(const char **alignment)
     for (j = 0; j < n_seq - 1; j++)
       for (k = j + 1; k < n_seq; k++) {
         ident = 0;
-        for (i = 1; i <= n; i++) {
+        for (i = 0; i < n; i++) {
           if (alignment[k][i] == alignment[j][i])
             ident++;
 
@@ -1082,7 +1082,7 @@ get_mpi(char  *Alseq[],
   for (j = 0; j < n_seq - 1; j++)
     for (k = j + 1; k < n_seq; k++) {
       ident = 0;
-      for (i = 1; i <= length; i++) {
+      for (i = 0; i < length; i++) {
         if (Alseq[k][i] == Alseq[j][i])
           ident++;
 
