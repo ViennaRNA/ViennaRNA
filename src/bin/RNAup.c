@@ -220,13 +220,13 @@ main(int  argc,
 
   /* Set salt concentration related parameters */
   if (args_info.salt_given) {
-    salt = args_info.salt_arg;
+    vrna_md_defaults_salt(args_info.salt_arg);
     if (header)
-      vrna_strcat_printf(&cmdl_parameters, "-salt %f ", salt);
+      vrna_strcat_printf(&cmdl_parameters, "-salt %f ", args_info.salt_arg);
   }
 
   if (args_info.saltInit_given) {
-    saltDPXInit = (int)(args_info.saltInit_arg * 100);
+    vrna_md_defaults_saltDPXInit((int)(args_info.saltInit_arg * 100));
     if (header)
       vrna_strcat_printf(&cmdl_parameters, "--saltInit %f ", args_info.saltInit_arg);
   }

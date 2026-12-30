@@ -285,10 +285,10 @@ main(int  argc,
 
   /* Salt concentration */
   if (args_info.salt_given)
-    salt = args_info.salt_arg;
+    vrna_md_defaults_salt(args_info.salt_arg);
 
   if (args_info.saltInit_given)
-    saltDPXInit = (int)(args_info.saltInit_arg * 100);
+    vrna_md_defaults_saltDPXInit((int)(args_info.saltInit_arg * 100));
 
   /*binary*/
   if (args_info.binary_given)
